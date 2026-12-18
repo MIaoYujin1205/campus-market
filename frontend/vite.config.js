@@ -1,0 +1,28 @@
+import { fileURLToPath, URL } from 'node:url'
+
+import vue from '@vitejs/plugin-vue'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  plugins: [vue()],
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
+  server: {
+    port: 5173,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+    },
+  },
+  build: {
+    // 构建产物直接放进 Spring Boot 的静态资源目录：
+    // 生产环境只需要部署一个后端服务，前端由 Spring Boot 同源提供。
+    outDir: '../backend/src/main/resources/static',
+    emptyOutDir: true,
+  },
+})

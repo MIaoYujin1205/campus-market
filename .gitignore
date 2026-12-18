@@ -1,0 +1,45 @@
+# 本地环境变量与密钥（模板 .env.example 需要提交）
+.env
+.env.*
+!.env.example
+
+# 日志与临时产物
+*.log
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tmp
+*.bak
+
+# 操作系统与 IDE
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+
+# Maven / Java
+backend/target/
+backend/data/
+/data/
+*.class
+backend/.mvn/wrapper/maven-wrapper.jar
+
+# 前端依赖和构建缓存
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/playwright-report/
+frontend/test-results/
+
+# Vite 构建到 Spring Boot 静态目录的产物（可通过 npm run build 重新生成）
+backend/src/main/resources/static/
+
+# Spring Initializr 的帮助文件
+backend/HELP.md
+
+# 临时浏览器验收脚本（验收后删除；如本地保留也不提交）
+frontend/*-ui-check.cjs

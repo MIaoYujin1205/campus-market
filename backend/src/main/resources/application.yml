@@ -1,0 +1,49 @@
+server:
+  port: 8080
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: false
+  error:
+    whitelabel:
+      enabled: false
+    include-message: never
+    include-stacktrace: never
+
+spring:
+  application:
+    name: campus-market
+  profiles:
+    default: local
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  jackson:
+    default-property-inclusion: non_null
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+
+app:
+  # 仅用于学习展示：true 时会返回模拟邮件验证码、显示演示标记。
+  demo-mode: ${APP_DEMO_MODE:true}
+  # 是否自动创建演示账号；本地 local profile 默认开启，其他环境默认关闭。
+  seed-demo-data: ${APP_SEED_DEMO_DATA:false}
+  security:
+    # 生产环境必须通过环境变量替换为随机长字符串，不要复用默认值。
+    student-id-pepper: ${APP_STUDENT_ID_PEPPER:dev-only-student-id-pepper-change-me}
+    verification-code-pepper: ${APP_VERIFICATION_CODE_PEPPER:dev-only-verification-code-pepper-change-me}
+    login-max-failures: 5
+    login-window-minutes: 15
+    verification-code-ttl-minutes: 10
+    verification-max-attempts: 5
+    verification-resend-seconds: 60
+    verification-ip-limit-per-hour: 30
+    # 部署在 HTTPS 时应设为 true，避免会话与 CSRF Cookie 被明文传输。
+    cookie-secure: ${APP_COOKIE_SECURE:false}

@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    url: "${DB_URL:jdbc:mysql://localhost:3306/campus_market?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}"
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+app:
+  seed-demo-data: ${APP_SEED_DEMO_DATA:false}
