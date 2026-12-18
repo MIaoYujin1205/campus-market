@@ -1,6 +1,7 @@
 package com.campusmarket.config;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,11 +12,16 @@ import org.springframework.stereotype.Component;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.campusmarket.domain.CampusStatus;
+import com.campusmarket.domain.PointsBucket;
+import com.campusmarket.domain.PointsOwnerType;
+import com.campusmarket.domain.PointsTransactionType;
 import com.campusmarket.domain.User;
 import com.campusmarket.domain.UserRole;
 import com.campusmarket.domain.UserStatus;
 import com.campusmarket.mapper.UserMapper;
 import com.campusmarket.security.HashingService;
+import com.campusmarket.service.PointsAccountService;
+import com.campusmarket.service.PointsLedgerService;
 
 /**
  * 本地/演示环境的种子账号。只在 app.demo-mode=true 且 app.seed-demo-data=true 时执行。
@@ -30,17 +36,23 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final HashingService hashingService;
+    private final PointsAccountService pointsAccountService;
+    private final PointsLedgerService pointsLedgerService;
 
     public DemoDataInitializer(
             AppProperties appProperties,
             UserMapper userMapper,
             PasswordEncoder passwordEncoder,
-            HashingService hashingService
+            HashingService hashingService,
+            PointsAccountService pointsAccountService,
+            PointsLedgerService pointsLedgerService
     ) {
         this.appProperties = appProperties;
         this.userMapper = userMapper;
         this.passwordEncoder = passwordEncoder;
         this.hashingService = hashingService;
+        this.pointsAccountService = pointsAccountService;
+        this.pointsLedgerService = pointsLedgerService;
     }
 
     @Override
@@ -49,15 +61,17 @@ public class DemoDataInitializer implements ApplicationRunner {
             return;
         }
         seedUser("admin@demo.edu.cn", "Admin@123456", "演示管理员", UserRole.ADMIN, CampusStatus.VERIFIED);
-        seedUser("alice@demo.edu.cn", "Alice@123456", "林小满", UserRole.USER, CampusStatus.VERIFIED);
+        User alice = seedUser("alice@demo.edu.cn", "Alice@123456", "林小满", UserRole.USER, CampusStatus.VERIFIED);
         seedUser("bob@demo.edu.cn", "Bob@123456", "陈小北", UserRole.USER, CampusStatus.UNVERIFIED);
+        seedDemoPoints(alice.getId());
         log.info("演示账号检查完成（密码见 README，生产环境请关闭 seed-demo-data）");
     }
 
-    private void seedUser(String email, String rawPassword, String nickname, UserRole role, CampusStatus campusStatus) {
-        Long count = userMapper.selectCount(new LambdaQueryWrapper<User>().eq(User::getEmail, email));
-        if (count > 0) {
-            return;
+    private User seedUser(String email, String rawPassword, String nickname, UserRole role, CampusStatus campusStatus) {
+        User existing = userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getEmail, email));
+        if (existing != null) {
+            pointsAccountService.ensureUserAccounts(existing.getId());
+            return existing;
         }
 
         LocalDateTime now = LocalDateTime.now();
@@ -86,5 +100,39 @@ public class DemoDataInitializer implements ApplicationRunner {
         user.setCreatedAt(now);
         user.setUpdatedAt(now);
         userMapper.insert(user);
+        pointsAccountService.ensureUserAccounts(user.getId());
+        return user;
+    }
+
+    /**
+     * 本地演示用积分。仅用于展示模拟充提与审核流程，不对应真实订单或真实资金。
+     */
+    private void seedDemoPoints(Long aliceId) {
+        pointsLedgerService.post(
+                "DEMO_SEED:FUNDING:V1",
+                PointsTransactionType.DEMO_FUNDING,
+                100_000L,
+                "DEMO_SEED",
+                null,
+                "本地演示预置托管资金（仅模拟，无真实资金）",
+                List.of(
+                        new PointsLedgerService.Posting(
+                                PointsOwnerType.PLATFORM, 0L, PointsBucket.ISSUE, -100_000L),
+                        new PointsLedgerService.Posting(
+                                PointsOwnerType.PLATFORM, 0L, PointsBucket.ESCROW, 100_000L)
+                ));
+        pointsLedgerService.post(
+                "DEMO_SEED:SALE:ALICE:200",
+                PointsTransactionType.DEMO_SALE_SETTLE,
+                200L,
+                "DEMO_SEED",
+                null,
+                "本地演示预置模拟销售所得（无真实订单，仅用于演示提现）",
+                List.of(
+                        new PointsLedgerService.Posting(
+                                PointsOwnerType.PLATFORM, 0L, PointsBucket.ESCROW, -200L),
+                        new PointsLedgerService.Posting(
+                                PointsOwnerType.USER, aliceId, PointsBucket.AVAILABLE, 200L)
+                ));
     }
 }

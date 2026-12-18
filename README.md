@@ -1,19 +1,19 @@
 # 校园集市 · 校园二手物品交易平台
 
 > **一个以后端为重点、面向实习求职的全栈作品集项目**  
-> 当前进度：**阶段 2 / 8**（商品发布、图片上传、搜索、审核与我的商品）<br>
+> 当前进度：**阶段 3 / 8**（积分账本、模拟充值 / 提现与后台审核）<br>
 > 本次验证时间：2026-12-19
 
 > **演示声明：本项目仅用于学习和求职展示，不接入真实支付通道，不处理真实资金。**  
-> 后续阶段会出现的“积分充值”“积分提现”等功能全部是模拟/沙箱流程，不会产生真实扣款或打款；界面和文档会持续保留这一声明。当前已实现的商品价格使用模拟积分，项目还没有积分账户、充值、提现、订单或支付代码。
+> 当前已实现的“积分充值”“积分提现”和后台审核全部是模拟/沙箱流程，不会产生真实扣款或打款；界面和文档会持续保留这一声明。项目仍没有订单、真实支付通道或资金结算代码，后续阶段继续遵守模拟积分边界。
 
 ## 1. 项目简介与当前状态
 
 「校园集市」面向高校学生之间的二手物品交易场景，规划以**模拟积分**作为交易媒介，覆盖商品发布、订单、积分、评价、举报和管理后台。项目按 8 个阶段推进，每个阶段都交付可运行代码、测试与验收记录，而不是先堆出一个无法运行的“大而全”仓库。
 
-阶段一先解决交易平台最底层、也最能体现后端基本功的问题：**账号、登录态、接口防护、隐私边界、模拟校园认证和用户管理**。阶段二在此基础上补上商品主线：**分类、带图片的商品发布、搜索与详情、上下架、编辑删除、管理员审核与我的商品**。商品只有经过管理员审核才会上架；编辑后重新进入待审核；即使商品已经通过了审核，卖家被冻结后商品也不会出现在公开结果里。
+阶段一先解决交易平台最底层、也最能体现后端基本功的问题：**账号、登录态、接口防护、隐私边界、模拟校园认证和用户管理**。阶段二补上商品主线：**分类、带图片的商品发布、搜索与详情、上下架、编辑删除、管理员审核与我的商品**。阶段三再补上积分主线：**复式积分账户与流水、模拟充值申请与后台审核、模拟提现申请（先冻结，审核通过后结算或驳回解冻）以及管理员审核**。商品只有经过管理员审核才会上架；编辑后重新进入待审核；即使通过审核，卖家被冻结后商品也不会出现在公开结果里。
 
-当前仓库是**可运行的阶段一 + 阶段二版本**（进度 2 / 8），不是完整交易平台；订单、积分账户、充值/提现、评价、举报与通知仍处于后续路线图中。商品详情页当前不展示交易按钮，避免把尚未实现的下单/积分支付误解为已可用。
+当前仓库是**可运行的阶段一至阶段三版本**（进度 3 / 8），不是完整交易平台；订单、评价、举报与通知仍处于后续路线图中。商品详情页当前不展示交易按钮，避免把尚未实现的下单/积分支付误解为已可用；阶段三的充值、提现与审核仅在演示模式开放并明确标注演示用途，不接入真实支付。
 
 ### 阶段一已完成
 
@@ -34,16 +34,42 @@
 - **状态流转与权限**：PENDING → ON_SALE / REJECTED；ON_SALE → OFF_SHELF；OFF_SHELF / REJECTED → PENDING；编辑后回到 PENDING；任意非 DELETED 状态可由卖家软删除；越权、非法状态和非法图片归属分别返回 403 / 409 / 400
 - **管理审核**：管理员只能审核 PENDING 商品；驳回必须填写原因；管理员不能审核自己发布的商品；每次通过/驳回写入 `admin_audit_logs`；管理员可查看包含 DELETED 在内各状态的商品
 - **前端**：商品广场、商品详情（主图/缩略图切换）、发布商品、编辑商品、我的商品、商品审核；管理员用户管理页与商品审核页互相提供入口
-- **测试**：新增 StageTwoIntegrationTest 5 个集成测试；当前全仓库 11 个后端测试全部通过
-- **本地浏览器验收**：阶段二用临时 Playwright 脚本执行 53 项断言，全部通过，结果见 [docs/stage-2.md](docs/stage-2.md)；脚本未纳入仓库
+- **测试**：新增 StageTwoIntegrationTest 5 个集成测试（阶段二交付时全仓库 11 个后端测试全部通过）
+- **本地浏览器验收**：阶段二交付时用临时 Playwright 脚本执行 53 项断言，全部通过，结果见 [docs/stage-2.md](docs/stage-2.md)；脚本未纳入仓库
+
+### 阶段三已完成
+
+- **积分账户与复式账本**：V3 迁移新增 `points_accounts`、`points_transactions`、`points_ledger_entries`、`recharge_requests`、`withdraw_requests` 五张表；账户桶为可用（AVAILABLE）、冻结（FROZEN）、托管（ESCROW）和发行（ISSUE），用户与平台分账户记账
+- **强制平账**：每笔交易至少两条分录、分录金额之和必须为 0；账户按 id 排序加行锁并在同一事务中更新余额；非 ISSUE 账户余额不得为负；交易有唯一交易号和幂等键
+- **模拟充值**：用户提交申请后为 PENDING，余额不变；管理员通过时记 `RECHARGE`（ISSUE -amount → 用户 AVAILABLE +amount）；驳回需原因且不记账；重复审核 409；管理员不能审核自己的充值申请；审核写入审计日志
+- **模拟提现**：只有已结算的模拟销售所得可提现（`DEMO_SALE_SETTLE` 或 `ORDER_SETTLE` 的贷方正额）；充值积分不计入可提现额度。申请先冻结 AVAILABLE → FROZEN；管理员通过记 `WITHDRAW_SETTLE`（FROZEN → ISSUE）；驳回记 `WITHDRAW_UNFREEZE`（FROZEN → AVAILABLE）并给出原因；不能审核自己的申请
+- **防重复与防套现**：可选 `clientRequestId` 保持创建申请幂等；每用户每类最多 5 条 PENDING 申请；同一幂等键重放不会重复记账；用户之间没有直接转账接口；`app.demo-mode=false` 时所有模拟充提提交/审核接口返回 503
+- **演示种子**：仅在演示模式启用种子数据时，为 alice 预置 200 模拟销售所得（来源为本地演示结算，无真实订单）、为平台预置演示托管资金 100000；新注册用户余额为 0，先充值再申请提现会被可提现额度拦下
+- **前端**：新增“积分账户”页面（余额、充值/提现申请、完整流水、演示边界声明）与“积分审核”后台页（充值/提现两个标签、状态筛选、关键词搜索、通过/驳回对话框）；导航、首页阶段说明与各管理页互链更新
+- **测试**：新增 StageThreeIntegrationTest 5 个集成测试；当前全仓库 16 个后端测试全部通过；阶段三浏览器验收 62 项断言全部通过
+- **演示说明**：积分和流水都是本地演示数据，不接支付通道、不扣真实款项、不打真实资金；具体规则和验收见 [docs/stage-3.md](docs/stage-3.md)
 
 ### 之后会做什么
 
-完整 8 阶段路线图见 [路线图](#9-路线图)。简而言之：阶段 1、2 已完成；接下来是阶段 3 积分账本与模拟充值/提现，阶段 4 订单与托管退款，阶段 5 评价、举报、通知和管理后台，阶段 6 文档与 CI，阶段 7 免费部署，阶段 8 简历与面试材料。
+完整 8 阶段路线图见 [路线图](#9-路线图)。简而言之：阶段 1–3 已完成；接下来是阶段 4 订单、积分支付与托管退款，阶段 5 评价、举报、通知和管理后台，阶段 6 文档与 CI，阶段 7 免费部署，阶段 8 简历与面试材料。
 
-## 2. 功能截图（阶段一 + 阶段二）
+## 2. 功能截图（阶段三当前进度 + 阶段二）
 
-截图来自本地 `local` profile。页面顶部的演示声明、演示账号、管理后台的审计提示和“演示边界”说明都是界面的一部分；商品配图是本地测试用合成图片，不对应真实交易。
+截图来自本地 `local` profile。页面顶部的演示声明、演示账号、管理后台的审计提示和“演示边界”说明都在界面中；商品配图是本地测试用合成图片，积分、充值与提现数据来自本地演示种子或浏览器验收数据，不对应真实交易或真实资金。
+
+<table>
+  <tr>
+    <td align="center" width="50%"><strong>阶段三首页：积分账本与模拟充提</strong><br/><img src="docs/screenshots/stage3-home.png" alt="阶段三首页" width="560"></td>
+    <td align="center" width="50%"><strong>积分账户：余额概览、模拟充提、申请与流水</strong><br/><img src="docs/screenshots/stage3-points.png" alt="积分账户" width="560"></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><strong>积分审核：充值/提现申请、状态与驳回原因</strong><br/><img src="docs/screenshots/stage3-admin-points.png" alt="积分审核" width="560"></td>
+    <td align="center" width="50%"><strong>驳回模拟充值申请：驳回原因必填</strong><br/><img src="docs/screenshots/stage3-admin-reject.png" alt="驳回模拟充值申请" width="560"></td>
+  </tr>
+</table>
+
+<details>
+<summary>查看阶段二截图：商品发布、详情、我的商品与审核</summary>
 
 <table>
   <tr>
@@ -64,7 +90,9 @@
   </tr>
 </table>
 
-阶段一的界面截图保留在 `docs/screenshots/stage1-*.png`，对应说明见 [阶段一交付说明](docs/stage-1.md)。
+</details>
+
+阶段一界面截图保留在 `docs/screenshots/stage1-*.png`，对应说明见 [阶段一交付说明](docs/stage-1.md)；阶段二详细交接见 [阶段二交付说明](docs/stage-2.md)。
 
 ## 3. 技术选型
 
@@ -74,12 +102,13 @@
 | 后端框架 | Spring Boot | 4.2.1 | 主流 Java Web 框架，安全、校验、测试生态完整；演示事务、统一响应和分层结构 |
 | 认证/安全 | Spring Security | 7.2.1 | 不自写登录鉴权；使用成熟的 Session、CSRF、密码编码与访问控制 |
 | ORM | MyBatis-Plus | 3.5.19 | SQL 和表结构清晰可见，适合数据库基础展示；Boot 4 使用专用 `mybatis-plus-spring-boot4-starter` |
-| 数据库迁移 | Flyway | Spring Boot 托管 | 表结构有版本记录；阶段二以 V2 增量迁移接入商品与图片表 |
+| 数据库迁移 | Flyway | Spring Boot 托管 | 表结构有版本记录；V2 增量迁移接入商品与图片表，V3 增量迁移接入积分账本与充提申请表 |
 | 本地数据库 | H2（MODE=MySQL） | 2.5.252 | 本地启动零外部依赖，适合没有 Docker/MySQL 的 Windows 环境 |
 | 目标数据库 | MySQL | 8.4 LTS（规划） | 更接近真实部署；`mysql` profile 已预留，本轮尚未在真实 MySQL 上验证 |
 | 文件存储 | 本地磁盘 + `/uploads/**` 静态映射 | `./data/uploads` | 先跑通上传校验、权限和审核闭环；不引入对象存储依赖。单实例临时方案，阶段 7 部署前再评估 Railway Volume 或对象存储 |
 | 前端 | Vue 3 + Vite + Element Plus + Pinia + Vue Router + Axios | Vue 3.5.48 / Vite 8.4.4 / Element Plus 2.14.10 / Pinia 4.1.1 / Vue Router 5.7.6 / Axios 1.22.0 | 能展示完整产品，又不会把学习重点全部压在复杂前端工程上；当前使用 JavaScript |
-| 测试 | JUnit 5 + MockMvc + Spring Security Test | 11 个后端测试通过 | 用真实 Cookie/CSRF/Session 流程验证鉴权、隐私、图片校验与商品状态流转，而不是只测方法返回值 |
+| 积分记账 | 自研复式记账服务（MyBatis-Plus 事务 + 行锁） | 无额外依赖 | 用交易、分录、账户余额三表展示事务、幂等和账户一致性；不引入外部账务系统或消息队列 |
+| 测试 | JUnit 5 + MockMvc + Spring Security Test | 16 个后端测试通过 | 用真实 Cookie/CSRF/Session 流程验证鉴权、隐私、图片校验、商品状态流转、充提审核、提现冻结/解冻与账本平衡，而不是只测方法返回值 |
 | 构建与工具 | Maven Wrapper、npm、Git | Maven Wrapper 3.3.4 / Node ≥ 22.12.0 | 不依赖本机安装的 Maven；Windows 环境已验证 |
 | 部署（计划） | Railway Free 为主、Render Free 为备用 | 待阶段 7 实测 | 0 元预算优先；免费额度、休眠、数据库过期和 SMTP 限制需按平台最新政策核验 |
 
@@ -92,6 +121,8 @@
 - 登录态使用 Session 而不是 JWT：单体同源应用更容易做到服务端立即失效（暂停/封禁账号后旧会话马上失效）
 - 图片先落本地磁盘并通过 `/uploads/**` 提供访问，接口保持为 `FileAssetService` / `file_assets` 表；部署阶段再替换为持久卷或对象存储
 - 商品状态流转使用数据库行锁（`SELECT ... FOR UPDATE`）保证同一商品的审核/编辑/上下架不并发覆盖；暂不引入版本号、事件总线等更复杂的机制
+- 积分采用复式记账：每笔交易写入 `points_transactions`，每个账户的变动写入 `points_ledger_entries`（含变动后余额），并在同一事务中更新 `points_accounts`；分录之和必须为 0，账户按 id 升序加锁，交易/审核使用唯一幂等键避免重复入账
+- “可用积分”与“可提现额度”是两套约束：可提现额度只来自已结算的模拟销售所得减去已占用提现申请，充值积分不计入；提现申请先把可用积分转入冻结，审核通过才结算，驳回则转回可用积分
 - 先写集成测试和验收脚本，再继续增加功能；每阶段能运行、能演示、能解释
 
 **预算约束：** 学习和演示流程以 0 元为目标，不购买域名或付费服务；所有平台免费额度与限制（Railway/Render 的休眠、数据库有效期、国内访问与备案等）都属于阶段 7 需要重新核验的内容。
@@ -110,6 +141,8 @@ flowchart LR
         Security["Spring Security<br/>Session + CSRF"]
         API["REST API /api/v1"]
         Service["Service / 事务 / 状态机"]
+        PointsService["PointsService<br/>积分摘要 / 模拟充提 / 审核"]
+        Ledger["PointsLedgerService<br/>复式账本 / 行锁 / 幂等"]
         Mapper["MyBatis-Plus Mapper"]
         FileService["FileAssetService<br/>格式/尺寸校验、落盘"]
         Uploads["WebConfig<br/>/uploads/** 静态映射"]
@@ -122,7 +155,11 @@ flowchart LR
     Browser -->|"JSON + Cookie"| Security
     Security --> API
     API --> Service
+    API --> PointsService
     Service --> Mapper
+    PointsService --> Ledger
+    PointsService --> Mapper
+    Ledger --> Mapper
     Mapper --> DB
     Service --> FileService
     FileService --> Mapper
@@ -163,7 +200,24 @@ stateDiagram-v2
     ON_SALE --> DELETED: 卖家软删除
     OFF_SHELF --> DELETED: 卖家软删除
     REJECTED --> DELETED: 卖家软删除
-    DELETED --> [*]
+  DELETED --> [*]
+```
+
+模拟充提流程（阶段三，简化示意）：
+
+```mermaid
+sequenceDiagram
+    participant U as 用户
+    participant P as PointsService
+    participant A as 管理员
+    participant L as PointsLedgerService
+    U->>P: 提交模拟充值或提现申请
+    Note over P: 充值只登记 PENDING<br/>提现先冻结 AVAILABLE → FROZEN
+    P-->>U: 申请已进入待审核，余额不变或已冻结
+    A->>P: 审核通过或驳回并填写原因
+    P->>L: 写入对应交易与分录
+    Note over L: 每笔分录之和为 0<br/>同一事务内更新账户余额
+    L-->>P: 交易、分录与余额更新完成
 ```
 
 关键安全/隐私设计：
@@ -177,19 +231,23 @@ stateDiagram-v2
 - **商品可见性**：公开搜索只查 `ON_SALE` 且卖家 ACTIVE 的商品；公开详情只对在售商品展示，卖家本人可查看自己的未删除商品，管理员可查看全部状态（含 DELETED）；被封禁卖家的商品自动从公开结果隐藏。
 - **商品权限与审核**：写接口除 CSRF 外还要求登录；编辑、下架、重新提交和删除只允许卖家本人；管理员接口要求 ROLE_ADMIN。管理员只能审核 PENDING 商品，不能审核自己发布的商品；驳回必须填写原因；每次审核写入 `admin_audit_logs`。
 - **图片上传边界**：仅 JPG/PNG，按文件头魔数识别，单张大小/边长/像素数上限、每用户每小时上传次数限制、每商品最多 5 张；原文件名会清洗，磁盘使用 UUID 文件名，落库失败会删除已写入的文件。`/uploads/**` 是公开静态地址，当前不做病毒扫描、EXIF 清理或内容审核。
+- **积分一致性与权限**：积分账户按用户/平台与桶区分；每次记账在单个事务中插入交易、写入各账户分录并更新余额，账户按 id 升序加行锁；分录和为 0、金额必须为正、除 ISSUE 外账户余额不得为负。交易幂等键唯一，重复审核遇到非 PENDING 申请返回 409，不会二次入账。
+- **模拟充提与防套现**：充值申请只有经管理员通过才把模拟积分从 ISSUE 记入用户 AVAILABLE；提现先校验“已结算模拟销售所得 − 已占用提现申请”的可提现额度并冻结，审核通过后从 FROZEN 结算，驳回则解冻回 AVAILABLE；充值积分不计入可提现额度，不提供用户间转账；管理员不能审核自己的充值/提现申请，审核原因与动作写入 `admin_audit_logs`。
+- **演示模式边界**：模拟充提的提交与审核接口只在 `app.demo-mode=true` 时可用，且不调用支付渠道、不收集银行卡、不产生真实扣款或打款；`app.demo-mode=false` 时模拟充提提交/审核返回 503（历史记录的只读查询不因此禁用）。演示种子给 alice 的 200 积分是本地演示销售所得（无真实订单），不是真实收入。
 - **公开主页与公开商品的最小化返回**：公开主页不返回邮箱/学号/联系方式/账号状态；公开商品详情只返回卖家公开资料，不返回联系方式。联系方式仅本人接口可见。
 - **统一错误与校验**：请求校验、401/403、400 参数/上传错误、409 冲突、404、429 和 500 都返回统一 JSON 结构；生产环境隐藏白标错误页和堆栈。
 
-> 上述机制中，MockMvc 集成测试已验证：CSRF、登录/注册、资料与隐私、校园验证码、管理员权限/封禁/审计、重复登录失败限流，以及图片上传校验/越权/重复图片、商品状态流转、公开搜索与卖家隐私、管理员不能审核自己的商品、被封禁卖家的商品隐藏。
+> 上述机制中，MockMvc 集成测试已验证：CSRF、登录/注册、资料与隐私、校园验证码、管理员权限/封禁/审计、重复登录失败限流、图片上传校验/越权/重复图片、商品状态流转、公开搜索与卖家隐私、管理员不能审核自己的商品、被封禁卖家的商品隐藏，以及阶段三的新用户零余额、演示种子、充值审核、提现冻结/解冻/结算、重复审核防护、幂等、额度限制与账本平衡。
 
 ## 5. 数据库与 API
 
-### 5.1 当前数据库表（Flyway V1 + V2）
+### 5.1 当前数据库表（Flyway V1 + V2 + V3）
 
 迁移文件：
 
 - [V1__init_users_and_campus.sql](backend/src/main/resources/db/migration/V1__init_users_and_campus.sql)
 - [V2__init_items_and_media.sql](backend/src/main/resources/db/migration/V2__init_items_and_media.sql)
+- [V3__init_points_and_requests.sql](backend/src/main/resources/db/migration/V3__init_points_and_requests.sql)
 
 | 表 | 用途 | 关键约束/字段 |
 | --- | --- | --- |
@@ -200,8 +258,13 @@ stateDiagram-v2
 | `file_assets` | 上传图片的元数据 | `uploader_id` 外键、`storage_key` 唯一、原始名、类型、大小、创建时间 |
 | `items` | 商品主体与审核状态 | `seller_id` / `category_id` 外键；`price_points > 0`；状态、驳回原因、审核管理员、审核时间、创建/更新时间 |
 | `item_images` | 商品与图片的关联 | `item_id` / `file_asset_id` 外键；排序；唯一约束（item, file） |
+| `points_accounts` | 积分账户与余额桶 | `owner_type`（USER / PLATFORM）、`owner_id`、`bucket`（AVAILABLE / FROZEN / ESCROW / ISSUE）、`balance`；三类字段唯一；除 ISSUE 外余额不得为负；平台账户 `owner_id=0` |
+| `points_transactions` | 每笔积分交易的头 | `txn_no` 唯一、`idempotency_key` 唯一、交易类型、正数金额、引用类型/ID、备注、时间 |
+| `points_ledger_entries` | 每笔交易对单个账户的分录 | `transaction_id` / `account_id` 外键；有符号 `amount`、`balance_after`；交易+账户唯一；非零金额 |
+| `recharge_requests` | 模拟充值申请与审核 | 用户、金额 1–100000、PENDING/APPROVED/REJECTED、驳回原因、审核人与时间、`client_request_id`；用户+请求号唯一 |
+| `withdraw_requests` | 模拟提现申请与审核 | 字段同充值申请；申请时把 AVAILABLE 冻结到 FROZEN，审核通过后记入 ISSUE，驳回则解冻回 AVAILABLE |
 
-当前共有这 7 张表。订单、积分账户、积分流水、充值/提现审核、评价、举报、通知等表仍在后续阶段增量迁移；积分部分会采用复式记账（账户桶 + 分录，每笔交易分录之和为 0；积分流水可追溯）而不是直接改余额，详细设计会在阶段 3 随代码一起提交。图片二进制不在数据库里，而是存在本地上传目录，`file_assets` 记录元数据。
+当前共有这 12 张表。V3 的积分账本采用“账户 + 交易头 + 账户分录 + 申请单”的复式结构：`points_accounts.balance` 是随交易原子更新的余额，`points_ledger_entries` 记录每个账户的有符号变动和变动后余额，同一交易的分录之和必须为 0；账户按 id 升序加行锁，非 ISSUE 桶不得为负。订单、评价、举报、通知等表仍在后续阶段增量迁移；图片二进制不在数据库里，而是存在本地上传目录，`file_assets` 记录元数据。
 
 ### 5.2 阶段一 API（前缀 `/api/v1`）
 
@@ -239,7 +302,24 @@ stateDiagram-v2
 | GET | `/admin/items` | ADMIN | 管理后台分页查询；`status/keyword/page/size`，默认 `page=1&size=20`；不传 status 时排除 DELETED；关键词只匹配标题 |
 | POST | `/admin/items/{id}/review` | ADMIN + CSRF | 审核 PENDING 商品；请求字段为 `decision`（`APPROVE` 或 `REJECT`）和 `reason`；驳回必须填写原因；管理员不能审核自己发布的商品；写入审计日志 |
 
-当前 `/api/v1` 接口合计 24 条（阶段一 12 条 + 阶段二 12 条），另有 `/actuator/health` 和 `/uploads/**` 静态图片访问。完整请求/响应字段、错误状态、状态机和验收记录见 [docs/stage-2.md](docs/stage-2.md)；阶段一字段见 [docs/stage-1.md](docs/stage-1.md)。
+阶段一、阶段二接口合计 24 条（阶段一 12 条 + 阶段二 12 条），另有 `/actuator/health` 和 `/uploads/**` 静态图片访问。完整请求/响应字段、错误状态、状态机和验收记录见 [docs/stage-2.md](docs/stage-2.md)；阶段一字段见 [docs/stage-1.md](docs/stage-1.md)。
+
+### 5.4 阶段三积分 API（前缀 `/api/v1`，新增 10 条）
+
+| 方法 | 路径 | 访问要求 | 说明 |
+| --- | --- | --- | --- |
+| GET | `/points/me` | 已登录 | 积分摘要：`available/frozen/total/withdrawable/settledIncome/pendingRecharge/pendingWithdraw/demoMode` |
+| GET | `/points/transactions` | 已登录 | 按交易分页，默认 `page=1&size=12`；`entries` 只包含本人账户的分录与变动后余额 |
+| GET | `/points/recharges` | 已登录 | 我的模拟充值申请，分页默认 `size=10` |
+| POST | `/points/recharges` | 已登录 + CSRF | 创建模拟充值申请（201，PENDING，不增加余额）；`amount` 1–100000，可选 `clientRequestId` ≤80 用于幂等 |
+| GET | `/points/withdrawals` | 已登录 | 我的模拟提现申请，分页默认 `size=10` |
+| POST | `/points/withdrawals` | 已登录 + CSRF | 创建模拟提现申请（201）；校验可提现额度并冻结 AVAILABLE → FROZEN；`amount` 1–100000，可选 `clientRequestId` |
+| GET | `/admin/points/recharges` | ADMIN | 管理员分页查询充值申请；`status/keyword/page/size`，默认 `size=20`；关键词匹配用户昵称或邮箱 |
+| POST | `/admin/points/recharges/{id}/review` | ADMIN + CSRF | 审核充值申请；请求 `{decision,reason}`，通过记 ISSUE → USER AVAILABLE，驳回不记账；驳回原因必填；不能审核自己；写审计日志 |
+| GET | `/admin/points/withdrawals` | ADMIN | 管理员分页查询提现申请；筛选参数同充值审核 |
+| POST | `/admin/points/withdrawals/{id}/review` | ADMIN + CSRF | 审核提现申请；通过记 FROZEN → ISSUE（模拟提现完成），驳回记 FROZEN → USER AVAILABLE（解冻）；不能审核自己；写审计日志 |
+
+当前 `/api/v1` 接口合计 34 条（阶段一 12 条 + 阶段二 12 条 + 阶段三 10 条），另有 `/actuator/health` 和 `/uploads/**` 静态图片访问。完整请求/响应字段、错误状态、状态机、账本规则和验收记录见 [docs/stage-3.md](docs/stage-3.md)；阶段一、阶段二字段分别见 [docs/stage-1.md](docs/stage-1.md)、[docs/stage-2.md](docs/stage-2.md)。
 
 ## 6. 快速启动
 
@@ -277,7 +357,7 @@ cd backend
 java -jar .\target\campus-market-0.0.1-SNAPSHOT.jar --spring.profiles.active=local
 ```
 
-打开 <http://localhost:8080>。默认使用 `local` profile：H2 文件库、自动执行 Flyway **V1 + V2**、创建演示账号和 7 个商品分类；数据文件在启动目录下的 `data/`（本节命令在 `backend` 目录启动，即 `backend/data/`），上传图片默认在 `backend/data/uploads/`。停止应用后删除该目录即可同时恢复数据库和上传文件；再次启动会重新 seed 演示账号与分类。**local 不会预置商品**，需要在页面上发布后由管理员审核。
+打开 <http://localhost:8080>。默认使用 `local` profile：H2 文件库、自动执行 Flyway **V1 + V2 + V3**、创建演示账号、7 个商品分类和积分演示数据；数据文件在启动目录下的 `data/`（本节命令在 `backend` 目录启动，即 `backend/data/`），上传图片默认在 `backend/data/uploads/`。停止应用后删除该目录即可同时恢复数据库和上传文件；再次启动会重新 seed 演示账号、分类与演示积分。**local 不会预置商品**，需要在页面上发布后由管理员审核。积分方面，alice 预置 200 模拟销售所得（无真实订单，仅用于演示提现），其余演示账号初始积分为 0；所有余额和流水都是模拟积分。
 
 > 说明：`backend/src/main/resources/static/` 是前端构建产物，默认被 `.gitignore` 忽略；从 GitHub 克隆后要先执行上面的前端构建。Linux/macOS 将 `npm.cmd` 换成 `npm`、`.\mvnw.cmd` 换成 `./mvnw`。
 
@@ -294,7 +374,7 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-打开 <http://localhost:5173>。Vite 开发模式和本端口代理基于仓库里的 `frontend/vite.config.js`；本次阶段二验收使用单端口构建产物进行浏览器验证。
+打开 <http://localhost:5173>。Vite 开发模式和本端口代理基于仓库里的 `frontend/vite.config.js`；阶段二与阶段三验收均使用单端口构建产物进行浏览器验证。
 
 ### 6.4 演示账号
 
@@ -302,13 +382,15 @@ npm.cmd run dev
 
 | 角色 | 邮箱 | 密码 | 初始状态 | 用途 |
 | --- | --- | --- | --- | --- |
-| 管理员 | `admin@demo.edu.cn` | `Admin@123456` | 已认证，学号 `20200001`，管理员 | 登录后进入“管理后台”，搜索/封禁/解封用户；通过“商品审核”或 `/admin/items` 通过/驳回商品 |
-| 已认证同学 | `alice@demo.edu.cn` | `Alice@123456` | 已认证，学号 `20230001`，普通用户 | 发布带图片商品、编辑、下架、重新提交、删除；在“我的商品”查看审核状态 |
-| 未认证同学 | `bob@demo.edu.cn` | `Bob@123456` | 未认证，普通用户 | 先体验模拟校园认证（学号 `20230002`），认证后也可以发布商品 |
+| 管理员 | `admin@demo.edu.cn` | `Admin@123456` | 已认证，学号 `20200001`，管理员 | 登录后进入“管理后台”，搜索/封禁/解封用户；通过“商品审核”或 `/admin/items` 通过/驳回商品；“积分审核”或 `/admin/points` 审核模拟充值与提现申请 |
+| 已认证同学 | `alice@demo.edu.cn` | `Alice@123456` | 已认证，学号 `20230001`，普通用户；演示种子预置 200 模拟销售所得 | 发布带图片商品、编辑、下架、重新提交、删除；在“积分账户”提交模拟充值与提现申请，查看冻结、解冻、审核原因和流水 |
+| 未认证同学 | `bob@demo.edu.cn` | `Bob@123456` | 未认证，普通用户，初始积分 0 | 先体验模拟校园认证（学号 `20230002`），认证后也可以发布商品；新用户没有模拟销售所得时可提现额度为 0 |
 
 模拟校园认证流程：用 bob 登录 → “校园认证” → 输入 `20230002` → 发送演示验证码 → 页面直接显示 6 位演示码 → 填入并确认 → 个人中心显示“已认证”。**这是演示流程，验证码不通过真实邮件发送。**
 
 商品演示需要自己创建数据：用 alice 登录 → “发布商品” → 填写信息并上传 1–5 张 JPG/PNG（每张 ≤5MB）→ 提交后商品变为“待审核”；用 admin 登录 → “管理后台” → “商品审核” → 通过或驳回并填写原因；“商品广场”只展示已通过且卖家未被封禁的商品。管理员不能审核自己发布的商品。
+
+积分演示：用 alice 登录 → “积分账户”。初始可用 200、可提现 200（仅来自演示种子，无真实订单）；提交 100 积分“模拟充值申请”后，余额不变、待审核充值 +100。用 admin 登录 → “管理后台” → “积分审核”通过充值，alice 可用变为 300，可提现仍为 200。再提交 50 积分模拟提现申请，可用 250、冻结 50；admin 驳回需填写原因，驳回后可用恢复 300、冻结归零；重新申请并审核通过后，冻结减少、模拟提现完成。充值积分不计入可提现额度，用户之间不能直接转账；界面与流水均标明“演示”。
 
 ### 6.5 测试与重置
 
@@ -317,9 +399,9 @@ cd backend
 .\mvnw.cmd test
 ```
 
-本轮实际结果：`Tests run: 11, Failures: 0, Errors: 0, Skipped: 0`（1 个上下文加载测试 + 5 个阶段一集成测试 + 5 个阶段二集成测试；其中 StageTwoIntegrationTest 覆盖上传校验、状态流转、搜索筛选分页、权限/隐私、管理员禁止自审和封禁卖家商品隐藏）。集成测试使用 `test` profile 的 H2 内存库和 `./target/test-uploads/` 上传目录，不会修改 `local` 的数据。
+本轮实际结果：`Tests run: 16, Failures: 0, Errors: 0, Skipped: 0`（1 个上下文加载测试 + 5 个阶段一集成测试 + 5 个阶段二集成测试 + 5 个阶段三集成测试；StageTwoIntegrationTest 覆盖上传校验、状态流转、搜索筛选分页、权限/隐私、管理员禁止自审和封禁卖家商品隐藏；StageThreeIntegrationTest 覆盖新用户零余额与演示种子、充值审核入账、提现冻结/驳回解冻/通过结算、幂等、自审防护、待审上限、账本平衡与审计日志）。集成测试使用 `test` profile 的 H2 内存库和 `./target/test-uploads/` 上传目录，不会修改 `local` 的数据。
 
-阶段二本地浏览器验收使用临时 Playwright 脚本（未纳入仓库），53 项断言全部通过，页面错误 0、意外 console error 0；5 条预期 401 来自首次探测 `/auth/me`。完整记录见 [docs/stage-2.md](docs/stage-2.md)。若要重新验收，需要先保证 local 数据是干净初始状态；脚本会先创建 3 件商品并假定管理员第一次恰好看到 3 件待审核商品。
+阶段二与阶段三本地浏览器验收使用临时 Playwright 脚本（未纳入仓库）：阶段二 53 项断言、阶段三 62 项断言全部通过，页面错误 0、意外 console error 0；预期 401 来自首次探测 `/auth/me`。记录见 [docs/stage-2.md](docs/stage-2.md) 与 [docs/stage-3.md](docs/stage-3.md)。若要重新验收，需要先保证 local 数据是干净初始状态；阶段二脚本依赖 3 件新商品，阶段三脚本依赖 alice 初始演示种子 200。
 
 手动验收路径（阶段二）：
 
@@ -328,6 +410,14 @@ cd backend
 3. **搜索与隐私**：退出后在“商品广场”按关键词、分类、最低/最高积分、排序筛选；打开商品详情检查主图/缩略图切换。公开详情不应出现邮箱、学号或联系方式，也不应显示交易按钮。
 4. **卖家操作**：用 alice 登录，在“我的商品”编辑被驳回的商品并保存，状态应回到“待审核”；在售商品可下架、重新提交审核；删除为软删除，管理员可在“已删除”筛选中看到它。
 5. **权限边界**：管理员自己的商品不显示通过/驳回；被封禁卖家的商品会从公开搜索和详情中消失；未登录访问发布/我的商品入口应跳到登录页并带 `redirect`。
+
+手动验收路径（阶段三）：
+
+1. **初始余额**：用 alice 登录 → “积分账户”；摘要应显示可用 200、冻结 0、可提现 200、累计模拟销售所得 200（仅演示种子，无真实订单）。
+2. **模拟充值**：提交 100 积分充值申请；申请进入“待审核”，待审核充值 +100，可用余额仍为 200。用 admin 登录 → “积分审核” → “模拟充值审核”通过该申请；alice 可用变为 300、可提现仍为 200，流水出现“模拟充值到账”。
+3. **提现冻结与驳回解冻**：alice 申请提现 50，可用 250、冻结 50、可提现 150；admin 在“模拟提现审核”驳回（原因必填），alice 可用恢复 300、冻结 0、可提现 200，用户端显示驳回原因并出现“提现驳回解冻”分录。
+4. **模拟提现通过**：alice 再申请提现 30（可用 270、冻结 30），admin 通过后可用 270、冻结 0、可提现 170；流水出现“模拟提现完成”，累计销售所得仍为 200。
+5. **边界检查**：充值 50 后被驳回不增加到账余额；直接以普通用户访问 `/admin/points` 应返回 403；管理员对自己提交的申请不能通过/驳回；无可用额度或超过可提现额度时，提现提交被前端/后端拦截。
 
 阶段一的回归验收路径（CSRF、注册、资料隐私、模拟校园认证、封禁立即生效）见 [docs/stage-1.md](docs/stage-1.md) 的 5.2 节“本地浏览器验收”。
 
@@ -347,15 +437,16 @@ java -jar .\target\campus-market-0.0.1-SNAPSHOT.jar --spring.profiles.active=mys
 
 ### 6.7 环境变量模板
 
-仓库提供 [.env.example](.env.example)，列出 `APP_*` 和 `DB_*` 变量名与安全默认值，不包含任何真实密钥。**Spring Boot 不会自动加载 `.env` 文件**：本地 `local` profile 不需要它；部署平台或后续 Docker Compose 可以直接使用其中的变量名注入环境。自助部署前必须替换 `APP_STUDENT_ID_PEPPER`、`APP_VERIFICATION_CODE_PEPPER`，并把 `APP_SEED_DEMO_DATA` 设为 `false`（或仅在演示环境临时打开）。阶段二新增 `APP_UPLOAD_DIR` 控制本地图片目录（默认 `./data/uploads`，相对路径以启动进程工作目录为基准；该目录不纳入 Git）。
+仓库提供 [.env.example](.env.example)，列出 `APP_*` 和 `DB_*` 变量名与安全默认值，不包含任何真实密钥。**Spring Boot 不会自动加载 `.env` 文件**：本地 `local` profile 不需要它；部署平台或后续 Docker Compose 可以直接使用其中的变量名注入环境。自助部署前必须替换 `APP_STUDENT_ID_PEPPER`、`APP_VERIFICATION_CODE_PEPPER`，并把 `APP_SEED_DEMO_DATA` 设为 `false`（或仅在演示环境临时打开）。阶段二新增 `APP_UPLOAD_DIR` 控制本地图片目录（默认 `./data/uploads`，相对路径以启动进程工作目录为基准；该目录不纳入 Git）。阶段三没有新增环境变量；模拟充提提交/审核只在 `APP_DEMO_MODE=true` 时可用，公网部署请关闭演示模式或移除模拟充提场景。
 
 ## 7. 安全、隐私与合规
 
 已实现的安全措施见第 4 节。与合规的关系需要单独强调：
 
-- 当前仓库**没有任何真实支付通道、真实资金账户、真实积分发行、充值或提现接口**；阶段二的“积分价”只是演示定价，不产生余额变动或资金流。
+- 当前仓库**没有任何真实支付通道、真实资金账户、真实积分发行、真实充值扣款或真实提现打款接口**。阶段三的模拟充值、提现与审核只改变演示数据库中的积分记录，`app.demo-mode=false` 时提交/审核接口返回 503；所有积分和“可提现额度”都是演示数据。
 - **图片是用户生成内容。** 本地存储的图片通过 `/uploads/**` 公开 URL 访问，当前只做格式/大小/尺寸/上传频率校验，不做病毒扫描、EXIF 清理、内容审核或浏览器端的访问控制。演示阶段只使用本地合成的商品图片；真实上线需要更完整的内容安全、存储隔离和访问控制方案。
-- 后续的积分充值与提现，设计边界是：**仅模拟/沙箱**、界面和接口明确标注演示用途、充值积分不进入可提现额度、提现只针对已完成订单的模拟销售所得并经过管理员审核、禁止用户之间直接转账、所有积分变化留双分录流水。这些是产品设计约束，**不等于真实上线就合规**。
+- 阶段三已经按以下边界实现模拟充提：**仅模拟/沙箱**、界面和接口明确标注演示用途、充值积分不进入可提现额度、提现只针对已结算的模拟销售所得（目前仅本地演示种子，无真实订单）并经过管理员审核、禁止用户之间直接转账、所有积分变化留双分录流水。这些是产品设计约束，**不等于真实上线就合规**。
+- 当前还没有订单结算入账，普通用户没有合法的可提现销售所得；`ORDER_SETTLE` 类型已在代码中预留，阶段四接订单托管后才会产生。
 - 如果未来真实上线涉及用户充值、余额、提现、平台代收代付或代卖家结算，可能涉及支付业务许可、预付卡/单用途卡、资金存管、平台主体责任、ICP/EDI 等许可与备案、税务、个人信息保护、卖家实名等条件。本项目不会实现个人收款码、私户结算、虚构订单、站外交易等规避监管的方式。
 - **本项目不是法律意见。** 真实上线前应请律师和主管部门确认；具体要求可能随时间和业务模式变化。
 
@@ -365,8 +456,11 @@ java -jar .\target\campus-market-0.0.1-SNAPSHOT.jar --spring.profiles.active=mys
 
 **范围与功能限制**
 
-- 目前只有阶段一和阶段二：用户、模拟校园认证、个人资料/联系方式、管理员用户管理，以及分类、商品、图片上传/审核、搜索/详情/我的商品；订单、积分账户、充值/提现、评价、举报、通知仍尚未实现。
+- 目前包含阶段一至阶段三：用户、模拟校园认证、个人资料/联系方式、管理员用户管理、商品与图片审核、积分账户/复式流水、模拟充值与提现及后台审核；订单、评价、举报、通知仍未实现。
 - 商品详情不提供交易按钮；下单、积分托管、退款等交易流程属于阶段 4，当前只演示商品浏览、发布、审核和卖家管理。
+- 积分功能是仅演示的模拟账本：没有真实支付通道，充值不扣真实款项，提现不产生真实打款；提现额度目前只来自本地演示销售所得种子（alice 200），普通用户没有销售结算入账前可提现为 0；`ORDER_SETTLE` 只有在阶段四订单完成后才可能使用。
+- 没有任意积分转账、冻结/解冻接口或线下兑付；提现申请会冻结积分，审核通过只是记账状态变化，不是资金结算。
+- 积分流水仅支持按交易分页查看，没有筛选/导出；管理员审核列表支持状态与用户关键词，没有单独的积分审计查询页；平台账户仅用于记账与演示种子，没有对账报表。
 - 校园认证是**模拟实现**，没有接学校系统、没有真实邮件或 SSO；验证码直接返回给页面，仅用于演示。`demo-mode=false` 时会禁用验证码发送，当前还没有真实邮箱适配器。
 - 信用分字段默认为 100，但信用分计算和举报风控尚未实现。
 - 联系方式的“订单支付后向交易对方展示”规则尚未实现；当前只有本人可读写，公开商品/主页接口不返回。
@@ -385,9 +479,10 @@ java -jar .\target\campus-market-0.0.1-SNAPSHOT.jar --spring.profiles.active=mys
 - 本机没有 Docker/MySQL，`mysql` profile 和 MySQL 8.4 的完整运行未实测；H2 2.5.252 触发了 Flyway 的版本兼容 WARN（测试仍通过）。
 - 会话、登录限流和上传限流都存在当前进程内存中：重启会清空；部署多实例时无法共享状态。当前按单实例演示设计，后续可考虑 Redis、粘性会话或外部限流。
 - 尚未实现找回密码、修改密码、邮箱注册验证、图形验证码；注册接口在公开部署时有被批量注册的风险。
-- 前端依赖手动整包引入，Vite 构建时有主 JS chunk 超过 500 kB 的警告（阶段二构建约 1.17 MB JS，gzip 378 kB）；后续可以按需引入、路由拆包。
+- 前端依赖手动整包引入，Vite 构建时有主 JS chunk 超过 500 kB 的警告（阶段三构建约 1.20 MB JS，gzip 385 kB）；后续可以按需引入、路由拆包。
 - 还没有 GitHub Actions CI、Dockerfile、真实部署环境和自动备份；这些属于阶段 6–7。
-- 浏览器自动化脚本用于本地验收后未提交到仓库；当前纳入仓库的是 11 个后端自动化测试。后续可补充 Playwright 测试套件。
+- 浏览器自动化脚本用于本地验收后未提交到仓库；当前纳入仓库的是 16 个后端自动化测试。后续可补充 Playwright 测试套件。
+- 账本的行锁、幂等与并发假设在单机 H2 集成测试上验证；尚未在 MySQL 8.4、多实例或真实支付场景下验证，也没有数据库备份/恢复流程。
 - 页面首次打开时，未登录的 `/auth/me` 会返回 401，浏览器 DevTools 可能显示一条 401 网络记录；这是探测登录态的正常结果，前端把它处理为“未登录”，不是页面错误。
 
 ## 9. 路线图
@@ -396,8 +491,8 @@ java -jar .\target\campus-market-0.0.1-SNAPSHOT.jar --spring.profiles.active=mys
 | --- | --- | --- | --- |
 | 0 | 环境核对、Spring Boot 骨架、依赖兼容性验证 | 2–3 h | 已完成 |
 | 1 | 用户注册登录、Session/CSRF、模拟校园认证、资料/联系方式、管理员用户管理、前端基础、测试与说明 | 15 h | 已完成 |
-| 2 | 商品分类、图片上传/存储、发布、搜索、详情、上下架、编辑删除、商品审核、我的商品 | 15 h | **已完成（当前版本）** |
-| 3 | 积分账户/双分录流水、冻结/解冻/托管、模拟充值与后台审核、模拟提现与后台审核 | 15 h | 未开始 |
+| 2 | 商品分类、图片上传/存储、发布、搜索、详情、上下架、编辑删除、商品审核、我的商品 | 15 h | 已完成 |
+| 3 | 积分账户/双分录流水、冻结/解冻/托管、模拟充值与后台审核、模拟提现与后台审核 | 15 h | **已完成（当前版本）** |
 | 4 | 下单、积分支付、订单状态机、确认收货、取消/退款、并发与幂等 | 15 h | 未开始 |
 | 5 | 评价、举报与风控、通知、信用分、完整管理后台、数据统计 | 15 h | 未开始 |
 | 6 | 前端收口、README/docs 完善、CI、测试补充 | 10 h | 未开始 |
@@ -406,7 +501,7 @@ java -jar .\target\campus-market-0.0.1-SNAPSHOT.jar --spring.profiles.active=mys
 
 预计每周投入 15 小时以上；阶段 6 结束后可整理出一版可投递的仓库和演示。**阶段 7 的部署计划**以 Railway Free 为主、Render 为备用：免费额度、单服务资源、休眠、临时磁盘/数据库到期、SMTP 封禁、域名和备案等限制需要在实施前重新核对平台最新政策；本项目不购买付费域名，也不默认国内云服务免费。阶段二的本地图片存储也需要在部署阶段替换为平台上的持久卷或对象存储，否则休眠/重新部署可能丢失文件。
 
-后续阶段的产品边界继续遵守：
+阶段三已按以下边界实现模拟充提，阶段四及以后继续遵守：
 
 - 积分充值和提现只做模拟/沙箱，不接真实支付通道、不处理真实资金
 - 用户不能直接互相转账；提现只允许已结算的模拟销售所得，并经管理员审核
@@ -421,46 +516,48 @@ java -jar .\target\campus-market-0.0.1-SNAPSHOT.jar --spring.profiles.active=mys
 │  ├─ src/main/java/com/campusmarket/
 │  │  ├─ common/                              统一响应、异常处理、分页对象
 │  │  ├─ config/                              安全配置、MyBatis-Plus、WebConfig、存储属性、演示数据
-│  │  ├─ controller/                          /api/v1 接口（认证、用户、校园、分类、文件、商品、管理）
-│  │  ├─ domain/                              用户/认证/审计/分类/文件/商品实体与枚举
-│  │  ├─ dto/                                 请求/响应 record
-│  │  ├─ mapper/                              MyBatis-Plus Mapper（含商品行锁查询）
+│  │  ├─ controller/                          /api/v1 接口（认证、用户、校园、分类、文件、商品、积分、管理）
+│  │  ├─ domain/                              用户/认证/审计/分类/文件/商品/积分实体与枚举
+│  │  ├─ dto/                                 请求/响应 record（含 PointsDtos）
+│  │  ├─ mapper/                              MyBatis-Plus Mapper（含商品行锁、积分账户行锁、流水查询）
 │  │  ├─ security/                            密码、HMAC、登录/上传限流、活跃用户过滤器
-│  │  └─ service/                             用户、认证、校园认证、分类、文件、商品业务规则
+│  │  └─ service/                             用户、认证、校园认证、分类、文件、商品、积分账户、复式账本、积分审核
 │  ├─ src/main/resources/
 │  │  ├─ application.yml                      全局配置
 │  │  ├─ application-local.yml                H2 本地 profile
 │  │  ├─ application-mysql.yml                MySQL profile
 │  │  ├─ application-test.yml                 测试 profile
-│  │  └─ db/migration/                        V1 用户/认证/审计，V2 商品/分类/图片
-│  └─ src/test/java/com/campusmarket/         11 个后端测试
+│  │  └─ db/migration/                        V1 用户/认证/审计，V2 商品/分类/图片，V3 积分账本/充提申请
+│  └─ src/test/java/com/campusmarket/         16 个后端测试
 ├─ frontend/                                  Vue 3 前端
 │  ├─ src/api/http.js                         Axios、CSRF、统一错误
 │  ├─ src/components/ItemCard.vue             商品卡片
 │  ├─ src/stores/auth.js                      登录态 Pinia store
-│  ├─ src/router/index.js                     路由与权限守卫（含 6 条商品/审核路由）
-│  ├─ src/styles/                             main.css、stage2.css
-│  ├─ src/utils/labels.js                     用户/商品状态与成色文案
-│  ├─ src/views/                              12 个页面视图（含商品、我的商品、审核）
+│  ├─ src/router/index.js                     路由与权限守卫（含积分账户、积分审核及商品相关路由）
+│  ├─ src/styles/                             main.css、stage2.css、stage3.css
+│  ├─ src/utils/labels.js                     用户/商品/积分状态与交易类型文案
+│  ├─ src/views/                              14 个页面视图（含 PointsView、AdminPointsView 等）
 │  └─ vite.config.js                          开发代理（/api、/uploads）与构建输出
 ├─ docs/
-│  ├─ screenshots/                            阶段一与阶段二界面截图
+│  ├─ screenshots/                            阶段一至阶段三界面截图
 │  ├─ stage-1.md                              阶段一设计与验收说明
 │  ├─ stage-2.md                              阶段二设计与验收说明
+│  ├─ stage-3.md                              阶段三积分账本与模拟充提说明
 │  └─ compliance.md                           演示边界与真实上线风险说明
 ├─ .env.example                               环境变量模板（无密钥）
 ├─ .gitignore
 └─ README.md
 ```
 
-更细的目录和字段说明见 [docs/stage-1.md](docs/stage-1.md) 和 [docs/stage-2.md](docs/stage-2.md)。
+更细的目录和字段说明见 [docs/stage-1.md](docs/stage-1.md)、[docs/stage-2.md](docs/stage-2.md) 和 [docs/stage-3.md](docs/stage-3.md)。
 
 ## 11. 文档与版本说明
 
 - [阶段一交付说明](docs/stage-1.md)：账号/认证、隐私、管理员用户管理、API 字段、数据库表、测试与验收记录
 - [阶段二交付说明](docs/stage-2.md)：商品分类、图片上传、搜索、状态机、管理员审核、我的商品、测试与验收记录
+- [阶段三交付说明](docs/stage-3.md)：复式积分账本、模拟充值/提现、冻结/解冻、后台审核、账本平衡与验收记录
 - [合规与演示边界](docs/compliance.md)：为什么当前只能做模拟充提、真实上线会涉及什么
 - [演示截图目录](docs/screenshots/)
 
-本文档中的**确定事实**：本机 Windows 环境、JDK 21.0.11、Spring Boot 4.2.1、Spring Security 7.2.1、MyBatis-Plus 3.5.19、Vue 3.5.48 等版本下的运行和测试结果；11 个后端测试全部通过；阶段一与阶段二的接口和页面已在本地 H2 上验证；阶段二临时浏览器验收 53 项断言通过。<br>
+本文档中的**确定事实**：本机 Windows 环境、JDK 21.0.11、Spring Boot 4.2.1、Spring Security 7.2.1、MyBatis-Plus 3.5.19、Vue 3.5.48 等版本下的运行和测试结果；16 个后端测试全部通过；阶段一至阶段三的接口和页面已在本地 H2 上验证；阶段二临时浏览器验收 53 项断言、阶段三临时浏览器验收 62 项断言通过。<br>
 **需要自行验证或会变化的信息**：依赖的新版本与兼容性、Flyway 对较新 H2 的兼容性（本机是 2.5.252，出现 WARN）、MySQL profile（未实测）、Railway/Render 的免费额度和休眠/数据库有效期、国内 ICP 备案与支付/预付卡/资金存管等法规要求。真实上线前请以官方文档、平台控制台和主管部门/律师意见为准。

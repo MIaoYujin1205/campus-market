@@ -9,6 +9,7 @@ import App from './App.vue'
 import router from './router'
 import './styles/main.css'
 import './styles/stage2.css'
+import './styles/stage3.css'
 
 const app = createApp(App)
 const pinia = createPinia()

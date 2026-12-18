@@ -40,6 +40,7 @@ async function handleLogout() {
         <router-link to="/items">商品广场</router-link>
         <router-link v-if="auth.isLoggedIn" to="/items/new">发布商品</router-link>
         <router-link v-if="auth.isLoggedIn" to="/my-items">我的商品</router-link>
+        <router-link v-if="auth.isLoggedIn" to="/points">积分账户</router-link>
         <router-link v-if="auth.isLoggedIn" to="/profile">个人中心</router-link>
         <router-link v-if="auth.isLoggedIn" to="/campus-verify">校园认证</router-link>
         <router-link v-if="auth.isAdmin" to="/admin/users">管理后台</router-link>

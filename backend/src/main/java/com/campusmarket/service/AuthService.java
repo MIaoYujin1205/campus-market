@@ -41,6 +41,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final LoginAttemptService loginAttemptService;
     private final SecurityProperties securityProperties;
+    private final PointsAccountService pointsAccountService;
 
     public AuthService(
             UserMapper userMapper,
@@ -48,7 +49,8 @@ public class AuthService {
             PasswordEncoder passwordEncoder,
             AuthenticationManager authenticationManager,
             LoginAttemptService loginAttemptService,
-            SecurityProperties securityProperties
+            SecurityProperties securityProperties,
+            PointsAccountService pointsAccountService
     ) {
         this.userMapper = userMapper;
         this.userService = userService;
@@ -56,6 +58,7 @@ public class AuthService {
         this.authenticationManager = authenticationManager;
         this.loginAttemptService = loginAttemptService;
         this.securityProperties = securityProperties;
+        this.pointsAccountService = pointsAccountService;
     }
 
     @Transactional
@@ -78,6 +81,7 @@ public class AuthService {
         user.setCreatedAt(now);
         user.setUpdatedAt(now);
         userMapper.insert(user);
+        pointsAccountService.ensureUserAccounts(user.getId());
         return userService.toMe(user);
     }
 

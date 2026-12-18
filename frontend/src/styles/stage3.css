@@ -1,0 +1,630 @@
+/* 阶段三：积分账户、模拟充提与后台审核。基础变量与通用布局复用 main.css / stage2.css。 */
+
+/* ---------- 用户积分页 ---------- */
+
+.points-demo-note {
+  margin: 0 0 18px;
+}
+
+.points-error-note {
+  margin: 0 0 18px;
+  border-color: #fecdd3;
+  background: #fff1f2;
+  color: #9f1239;
+}
+
+.points-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 18px 0 12px;
+}
+
+.points-summary-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 150px;
+  padding: 20px;
+  overflow: hidden;
+  border-top: 3px solid #99f6e4;
+}
+
+.points-summary-card::after {
+  position: absolute;
+  right: -28px;
+  bottom: -34px;
+  width: 114px;
+  height: 114px;
+  border-radius: 50%;
+  background: rgba(15, 118, 110, 0.07);
+  content: "";
+  pointer-events: none;
+}
+
+.points-summary-label {
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.points-summary-card strong {
+  position: relative;
+  z-index: 1;
+  color: var(--ink);
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.points-summary-card small {
+  position: relative;
+  z-index: 1;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.points-summary-available {
+  border-top-color: #0f766e;
+}
+
+.points-summary-available strong {
+  color: #0f766e;
+}
+
+.points-summary-frozen {
+  border-top-color: #3b82f6;
+}
+
+.points-summary-frozen strong {
+  color: #1d4ed8;
+}
+
+.points-summary-withdrawable {
+  border-top-color: #d97706;
+}
+
+.points-summary-withdrawable strong {
+  color: #b45309;
+}
+
+.points-summary-settled {
+  border-top-color: #64748b;
+}
+
+.points-summary-settled strong {
+  color: #475569;
+}
+
+.points-mini-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 20px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.points-mini-stats span {
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+}
+
+.points-mini-stats strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.points-action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.points-action-card {
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+}
+
+.points-action-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.points-action-head h2,
+.points-section-head h2 {
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-size: 19px;
+}
+
+.points-action-head p,
+.points-section-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.points-action-head .el-tag {
+  flex: none;
+}
+
+.points-form-field {
+  margin-top: 18px;
+}
+
+.points-field-label {
+  display: block;
+  margin-bottom: 7px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.points-form-field .el-input-number,
+.points-amount-input {
+  width: 100%;
+}
+
+.points-field-hint {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.points-quick-amounts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.points-quick-amounts .el-button + .el-button {
+  margin-left: 0;
+}
+
+.points-no-quota {
+  color: #b45309;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.points-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.points-section-card {
+  margin-top: 20px;
+  padding: 22px;
+}
+
+.points-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.points-section-head > div {
+  max-width: 760px;
+}
+
+.points-section-head .el-tag {
+  flex: none;
+}
+
+.points-section-card + .points-section-card {
+  margin-top: 18px;
+}
+
+.points-table-wrap {
+  width: 100%;
+  margin-top: 14px;
+  overflow-x: auto;
+}
+
+.points-table {
+  --el-table-header-bg-color: #f8fafc;
+  --el-table-header-text-color: #475569;
+  width: 100%;
+  border-radius: 12px;
+}
+
+.points-request-table {
+  min-width: 760px;
+}
+
+.points-ledger-table {
+  min-width: 900px;
+}
+
+.points-table .cell {
+  line-height: 1.65;
+}
+
+.points-empty {
+  padding: 26px 16px;
+  margin-top: 0;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+}
+
+.points-reject-text,
+.admin-points-reason {
+  color: #b91c1c;
+  font-size: 13px;
+  line-height: 1.65;
+  word-break: break-word;
+}
+
+.points-pagination,
+.admin-points-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.points-entry-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.points-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.points-entry small {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.points-entry-positive {
+  color: #0f766e;
+}
+
+.points-entry-negative {
+  color: #b91c1c;
+}
+
+.points-txn-memo {
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.65;
+  word-break: break-word;
+}
+
+.points-txn-no {
+  margin-top: 3px;
+  color: #94a3b8;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 管理员积分审核 ---------- */
+
+.admin-points-type-tabs {
+  display: inline-flex;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 4px;
+  border: 1px solid #dbe7e7;
+  border-radius: 999px;
+  background: #edf7f6;
+}
+
+.admin-points-type-tab {
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #475569;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.admin-points-type-tab:hover {
+  color: #0f766e;
+}
+
+.admin-points-type-tab.active {
+  background: #0f766e;
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(15, 118, 110, 0.22);
+}
+
+.admin-points-type-tab:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}
+
+.admin-points-toolbar {
+  align-items: center;
+}
+
+.admin-points-filters {
+  flex: 1 1 auto;
+}
+
+.admin-points-status {
+  flex: 0 0 138px;
+  width: 138px;
+}
+
+.admin-points-keyword {
+  flex: 1 1 240px;
+  width: 280px;
+  max-width: 320px;
+}
+
+.admin-points-table-wrap {
+  width: 100%;
+  margin-top: 14px;
+  overflow-x: auto;
+}
+
+.admin-points-table {
+  width: 100%;
+  min-width: 960px;
+}
+
+.admin-points-user {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.admin-points-user strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.admin-points-user .muted-text {
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.admin-points-actions {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.admin-points-actions .el-button + .el-button {
+  margin-left: 0;
+}
+
+.admin-points-self {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.admin-points-pagination {
+  overflow-x: auto;
+}
+
+.reject-dialog-tip {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid #fed7aa;
+  border-radius: 12px;
+  background: #fff7ed;
+  color: #7c2d12;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.reject-dialog-tip strong {
+  color: #9a3412;
+}
+
+.reject-dialog-actions {
+  justify-content: flex-end;
+}
+
+.el-dialog {
+  max-width: calc(100vw - 32px);
+}
+
+/* ---------- 新增导航项的响应式适配 ---------- */
+
+@media (max-width: 1180px) {
+  .site-header {
+    gap: 10px;
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .main-nav a {
+    padding: 7px 7px;
+    font-size: 13px;
+  }
+
+  .account-area {
+    gap: 6px;
+    margin-left: 6px;
+    padding-left: 12px;
+  }
+
+  .hello-user {
+    max-width: 84px;
+  }
+}
+
+@media (max-width: 1040px) {
+  .site-header {
+    gap: 7px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .brand-text small {
+    display: none;
+  }
+
+  .main-nav a {
+    padding: 6px 5px;
+    font-size: 12px;
+  }
+
+  .hello-user {
+    max-width: 60px;
+  }
+
+  .account-area .el-tag {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .points-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .points-action-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-points-keyword {
+    max-width: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .points-summary-card {
+    min-height: 134px;
+    padding: 18px;
+  }
+
+  .points-summary-card strong {
+    font-size: 27px;
+  }
+
+  .points-section-head,
+  .points-action-head {
+    flex-wrap: wrap;
+  }
+
+  .points-section-card,
+  .points-action-card {
+    padding: 18px;
+  }
+
+  .points-form-actions {
+    justify-content: flex-start;
+  }
+
+  .points-pagination,
+  .admin-points-pagination {
+    justify-content: flex-start;
+  }
+
+  .admin-points-page .page-head {
+    align-items: flex-start;
+  }
+
+  .admin-points-toolbar {
+    align-items: flex-start;
+  }
+
+  .admin-points-filters {
+    width: 100%;
+  }
+
+  .admin-points-status {
+    flex: 1 1 140px;
+    width: auto;
+  }
+
+  .admin-points-keyword {
+    flex: 1 1 200px;
+    width: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .points-summary-grid {
+    gap: 12px;
+  }
+
+  .points-summary-card small {
+    line-height: 1.55;
+  }
+
+  .points-mini-stats {
+    font-size: 12px;
+  }
+
+  .points-mini-stats span {
+    padding: 6px 10px;
+  }
+}
+
+@media (max-width: 560px) {
+  .points-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .points-summary-card {
+    min-height: auto;
+  }
+
+  .points-quick-amounts .el-button {
+    flex: 0 0 auto;
+  }
+
+  .admin-points-type-tabs {
+    display: flex;
+    width: 100%;
+  }
+
+  .admin-points-type-tab {
+    flex: 1;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+
+  .admin-points-status,
+  .admin-points-keyword {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .admin-points-filters > .el-button {
+    flex: 1;
+  }
+
+  .admin-points-filters > .el-button + .el-button {
+    margin-left: 0;
+  }
+}

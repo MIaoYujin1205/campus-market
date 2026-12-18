@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 import { useAuthStore } from '@/stores/auth'
 import AdminItemsView from '@/views/AdminItemsView.vue'
+import AdminPointsView from '@/views/AdminPointsView.vue'
 import AdminUsersView from '@/views/AdminUsersView.vue'
 import CampusVerifyView from '@/views/CampusVerifyView.vue'
 import HomeView from '@/views/HomeView.vue'
@@ -11,6 +12,7 @@ import ItemListView from '@/views/ItemListView.vue'
 import LoginView from '@/views/LoginView.vue'
 import MyItemsView from '@/views/MyItemsView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
+import PointsView from '@/views/PointsView.vue'
 import ProfileView from '@/views/ProfileView.vue'
 import RegisterView from '@/views/RegisterView.vue'
 
@@ -64,6 +66,12 @@ const routes = [
     meta: { title: '我的商品', requiresAuth: true },
   },
   {
+    path: '/points',
+    name: 'points',
+    component: PointsView,
+    meta: { title: '积分账户', requiresAuth: true },
+  },
+  {
     path: '/profile',
     name: 'profile',
     component: ProfileView,
@@ -86,6 +94,12 @@ const routes = [
     name: 'admin-items',
     component: AdminItemsView,
     meta: { title: '商品审核', requiresAuth: true, requiresAdmin: true },
+  },
+  {
+    path: '/admin/points',
+    name: 'admin-points',
+    component: AdminPointsView,
+    meta: { title: '积分审核', requiresAuth: true, requiresAdmin: true },
   },
   {
     path: '/:pathMatch(.*)*',

@@ -30,6 +30,29 @@ const itemConditionMeta = {
   FAIR: { label: '有使用痕迹', type: 'warning' },
 }
 
+const pointsRequestStatusMeta = {
+  PENDING: { label: '待审核', type: 'warning' },
+  APPROVED: { label: '已通过', type: 'success' },
+  REJECTED: { label: '已驳回', type: 'danger' },
+}
+
+const pointsTransactionMeta = {
+  DEMO_FUNDING: { label: '演示资金准备', type: 'info' },
+  DEMO_SALE_SETTLE: { label: '演示销售结算', type: 'success' },
+  RECHARGE: { label: '模拟充值到账', type: 'success' },
+  WITHDRAW_FREEZE: { label: '模拟提现冻结', type: 'info' },
+  WITHDRAW_SETTLE: { label: '模拟提现完成', type: 'success' },
+  WITHDRAW_UNFREEZE: { label: '提现驳回解冻', type: 'warning' },
+  ORDER_SETTLE: { label: '订单结算', type: 'success' },
+}
+
+const pointsBucketMeta = {
+  AVAILABLE: '可用积分',
+  FROZEN: '冻结积分',
+  ESCROW: '托管积分',
+  ISSUE: '发行账户',
+}
+
 export function campusStatusLabel(status) {
   return campusStatusMeta[status]?.label ?? status ?? '未知'
 }
@@ -68,6 +91,26 @@ export function itemConditionLabel(condition) {
 
 export function itemConditionType(condition) {
   return itemConditionMeta[condition]?.type ?? 'info'
+}
+
+export function pointsRequestStatusLabel(status) {
+  return pointsRequestStatusMeta[status]?.label ?? status ?? '未知'
+}
+
+export function pointsRequestStatusType(status) {
+  return pointsRequestStatusMeta[status]?.type ?? 'info'
+}
+
+export function pointsTransactionLabel(type) {
+  return pointsTransactionMeta[type]?.label ?? type ?? '未知'
+}
+
+export function pointsTransactionType(type) {
+  return pointsTransactionMeta[type]?.type ?? 'info'
+}
+
+export function pointsBucketLabel(bucket) {
+  return pointsBucketMeta[bucket] ?? bucket ?? '未知'
 }
 
 export function formatDateTime(value) {

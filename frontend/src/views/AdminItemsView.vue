@@ -243,6 +243,9 @@ onMounted(loadItems)
         <el-button plain @click="router.push('/admin/users')">
           用户管理
         </el-button>
+        <el-button plain @click="router.push('/admin/points')">
+          积分审核
+        </el-button>
       </div>
     </div>
 

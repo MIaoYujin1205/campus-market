@@ -13,7 +13,7 @@ const router = useRouter()
     <h1>这个页面不存在</h1>
     <p>
       你访问的地址可能写错了，或者它属于尚未实现的后续阶段。
-      阶段一目前只包含账户、个人资料、模拟校园认证和用户管理。
+      当前已覆盖账户、商品发布与审核、积分账本和模拟充值提现；订单、评价、举报与部署仍在后续阶段。
     </p>
     <div class="not-found-actions">
       <el-button type="primary" @click="router.push('/')">返回首页</el-button>
