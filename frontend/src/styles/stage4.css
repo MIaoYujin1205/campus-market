@@ -1,0 +1,788 @@
+/* 阶段四：订单、模拟积分托管、退款审核与状态日志。基础布局复用 main.css / stage2.css / stage3.css。 */
+
+/* ---------- 我的订单 ---------- */
+
+.orders-page,
+.admin-orders-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.orders-page > .page-head,
+.admin-orders-page > .page-head {
+  margin-bottom: 0;
+}
+
+.order-demo-note {
+  margin: 0;
+}
+
+.order-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 16px 20px;
+}
+
+.order-role-tabs {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #dbe7e7;
+  border-radius: 999px;
+  background: #edf7f6;
+}
+
+.order-role-tab {
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #475569;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.order-role-tab:hover {
+  color: #0f766e;
+}
+
+.order-role-tab.active {
+  background: #0f766e;
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(15, 118, 110, 0.22);
+}
+
+.order-role-tab:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}
+
+.order-filter-row {
+  display: flex;
+  flex: 1 1 360px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
+}
+
+.order-status-select {
+  flex: 0 0 158px;
+  width: 158px;
+}
+
+.order-total-text {
+  margin-left: 4px;
+  white-space: nowrap;
+}
+
+.order-error-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  border-color: #fecdd3;
+  background: #fff1f2;
+  color: #9f1239;
+}
+
+.order-error-note strong {
+  color: #9f1239;
+}
+
+.order-loading {
+  padding: 26px 20px;
+}
+
+.order-empty {
+  padding: 38px 20px;
+}
+
+.order-empty p {
+  margin: 0;
+}
+
+.order-empty-actions {
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.order-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px 22px;
+  scroll-margin-top: 92px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.order-card-focused {
+  border-color: #5eead4;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.13), 0 16px 42px rgba(15, 23, 42, 0.08);
+}
+
+.order-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.order-head-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+}
+
+.order-no {
+  color: #64748b;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.order-role-label {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #0f766e;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.order-card-body {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr) 150px;
+  align-items: start;
+  gap: 16px;
+}
+
+.order-cover-wrap {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #f1f5f9;
+}
+
+.order-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.order-cover-placeholder {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  background: linear-gradient(135deg, #eef6f5, #e8eef8);
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.order-main-info {
+  min-width: 0;
+}
+
+.order-title {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.order-parties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-bottom: 7px;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.order-hint {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.order-cancel-note,
+.order-refund-note {
+  margin: 9px 0 0;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.order-cancel-note {
+  border-color: #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+}
+
+.order-refund-note {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #78350f;
+}
+
+.order-refund-note strong {
+  color: #92400e;
+}
+
+.order-price-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+  text-align: right;
+}
+
+.order-amount {
+  color: #0f766e;
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.order-amount small {
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.order-times {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  color: #94a3b8;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.order-contact-box {
+  padding: 12px 14px;
+  border: 1px solid #99f6e4;
+  border-radius: 12px;
+  background: #f0fdfa;
+}
+
+.order-contact-box h3 {
+  margin: 0 0 5px;
+  color: #0f766e;
+  font-size: 14px;
+}
+
+.order-contact-box .muted-text {
+  margin: 0 0 8px;
+  line-height: 1.65;
+}
+
+.order-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+  color: #334155;
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+.order-contact-grid > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.order-contact-label {
+  display: block;
+  margin-bottom: 2px;
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.order-contact-hint {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.order-logs {
+  padding-top: 10px;
+  border-top: 1px dashed #dbe4e8;
+  color: #475569;
+  font-size: 12.5px;
+}
+
+.order-logs summary {
+  color: #0f766e;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.order-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding-left: 20px;
+}
+
+.order-log-item {
+  padding-left: 2px;
+  line-height: 1.6;
+}
+
+.order-log-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+}
+
+.order-log-head strong {
+  color: #334155;
+  font-size: 12.5px;
+}
+
+.order-log-transition {
+  color: #0f766e;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.order-log-note {
+  margin: 2px 0 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.order-actions {
+  justify-content: flex-end;
+  padding-top: 12px;
+  border-top: 1px dashed #dbe4e8;
+}
+
+.order-pagination {
+  margin-top: 0;
+  overflow-x: auto;
+}
+
+.order-dialog-tip {
+  margin: 0 0 14px;
+  padding: 11px 13px;
+  border: 1px solid #bae6fd;
+  border-radius: 10px;
+  background: #f0f9ff;
+  color: #0c4a6e;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* ---------- 管理员订单管理 ---------- */
+
+.admin-orders-page .admin-note {
+  margin: 0;
+}
+
+.admin-orders-card {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.admin-order-toolbar {
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-orders-filters {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.admin-order-status {
+  flex: 0 0 152px;
+  width: 152px;
+}
+
+.admin-order-keyword {
+  flex: 1 1 220px;
+  width: 250px;
+  max-width: 320px;
+}
+
+.admin-order-error-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  border-color: #fecdd3;
+  background: #fff1f2;
+  color: #9f1239;
+}
+
+.admin-order-error-note strong {
+  color: #9f1239;
+}
+
+.admin-orders-table {
+  width: 100%;
+  min-width: 1000px;
+}
+
+.admin-order-no {
+  color: #475569;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.admin-order-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.admin-order-cover,
+.admin-order-cover-placeholder {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 38px;
+  border-radius: 7px;
+}
+
+.admin-order-cover {
+  display: block;
+  object-fit: cover;
+}
+
+.admin-order-cover-placeholder {
+  display: grid;
+  place-items: center;
+  background: #f1f5f9;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.admin-order-title {
+  min-width: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.admin-order-party {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.admin-order-party small {
+  color: #94a3b8;
+}
+
+.admin-order-party .el-tag {
+  margin-top: 2px;
+  white-space: normal;
+  height: auto;
+}
+
+.admin-order-amount {
+  color: #0f766e;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.admin-order-actions {
+  flex-direction: column;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.admin-order-actions .el-button + .el-button {
+  margin-left: 0;
+}
+
+.admin-order-self {
+  display: inline-block;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.admin-order-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 14px 16px 24px;
+  color: #475569;
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.admin-order-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 10px 18px;
+}
+
+.admin-order-detail-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.admin-order-detail-label {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-order-reason-box {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.admin-order-expand-title {
+  margin: 2px 0 0;
+  color: #334155;
+  font-size: 13px;
+}
+
+.admin-order-empty {
+  padding: 24px 10px;
+}
+
+.admin-orders-pagination {
+  overflow-x: auto;
+}
+
+.admin-reject-hint {
+  margin: -4px 0 12px;
+  line-height: 1.65;
+}
+
+/* ---------- 商品页阶段四补充 ---------- */
+
+.item-buyer-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.item-buyer-box .item-owner-tip {
+  flex: 1 1 280px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  line-height: 1.7;
+}
+
+.my-item-trade-note {
+  margin: 8px 0 0;
+  padding: 9px 12px;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.my-item-trade-note a {
+  color: #0f766e;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* ---------- 9 项导航在中等宽度下的适配 ---------- */
+
+@media (max-width: 1180px) {
+  .main-nav a {
+    padding-right: 5px;
+    padding-left: 5px;
+  }
+}
+
+@media (max-width: 1040px) {
+  .main-nav a {
+    padding-right: 4px;
+    padding-left: 4px;
+  }
+}
+
+/* ---------- 订单页响应式 ---------- */
+
+@media (max-width: 900px) {
+  .order-card-body {
+    grid-template-columns: 112px minmax(0, 1fr);
+  }
+
+  .order-price-side {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 2px;
+    text-align: left;
+  }
+
+  .order-times {
+    align-items: flex-start;
+  }
+
+  .order-contact-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .order-toolbar {
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .order-filter-row {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+
+  .order-total-text {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .order-card {
+    padding: 16px;
+  }
+
+  .order-card-head {
+    align-items: flex-start;
+  }
+
+  .order-title {
+    font-size: 17px;
+  }
+
+  .admin-orders-card {
+    padding: 16px;
+  }
+
+  .admin-orders-filters {
+    width: 100%;
+  }
+
+  .admin-order-keyword {
+    flex: 1 1 180px;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .order-role-tabs {
+    width: 100%;
+  }
+
+  .order-role-tab {
+    flex: 1 1 0;
+    padding: 8px 12px;
+    text-align: center;
+  }
+
+  .order-card-body {
+    grid-template-columns: 1fr;
+  }
+
+  .order-cover-wrap {
+    width: 100%;
+    max-width: 240px;
+  }
+
+  .order-price-side {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .order-actions {
+    justify-content: flex-start;
+  }
+
+  .admin-order-status {
+    flex: 1 1 140px;
+    width: 140px;
+  }
+
+  .admin-order-keyword {
+    flex: 1 1 180px;
+    width: auto;
+  }
+
+  .admin-orders-page .page-head-actions {
+    justify-content: flex-start;
+  }
+
+  .admin-order-detail {
+    padding: 6px 8px 12px 6px;
+  }
+
+  .admin-order-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}

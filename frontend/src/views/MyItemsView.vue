@@ -27,7 +27,7 @@ const busyId = ref(null)
 const busyAction = ref('')
 
 function canEdit(item) {
-  return item.status !== 'DELETED'
+  return !['DELETED', 'RESERVED', 'SOLD'].includes(item.status)
 }
 
 function canOffShelf(item) {
@@ -39,7 +39,7 @@ function canSubmit(item) {
 }
 
 function canDelete(item) {
-  return item.status !== 'DELETED'
+  return !['DELETED', 'RESERVED', 'SOLD'].includes(item.status)
 }
 
 function handleUnauthorized(error) {
@@ -300,6 +300,20 @@ onMounted(loadItems)
             class="item-reject-note my-item-reason"
           >
             <strong>审核驳回：</strong>{{ item.rejectReason }}
+          </div>
+          <div
+            v-if="['RESERVED', 'SOLD'].includes(item.status)"
+            class="note-box my-item-trade-note"
+          >
+            <template v-if="item.status === 'RESERVED'">
+              <strong>交易中：</strong>已有订单锁定该商品，暂时不能编辑或删除。
+            </template>
+            <template v-else>
+              <strong>已售出：</strong>订单已完成，商品不再公开展示。
+            </template>
+            相关进度可在
+            <router-link to="/orders">我的订单</router-link>
+            查看。
           </div>
 
           <div class="my-item-footer">

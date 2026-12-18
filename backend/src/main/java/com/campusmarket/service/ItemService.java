@@ -221,6 +221,9 @@ public class ItemService {
     @Transactional
     public ItemDetail update(Long sellerId, Long itemId, SaveItemRequest request) {
         Item item = requireOwnedItem(sellerId, itemId);
+        if (item.getStatus() == ItemStatus.RESERVED || item.getStatus() == ItemStatus.SOLD) {
+            throw new BizException(HttpStatus.CONFLICT, "交易中或已售出的商品不能编辑");
+        }
         NormalizedItem values = validateAndNormalize(sellerId, request);
         LocalDateTime now = LocalDateTime.now();
 
@@ -277,6 +280,9 @@ public class ItemService {
     @Transactional
     public void delete(Long sellerId, Long itemId) {
         Item item = requireOwnedItem(sellerId, itemId);
+        if (item.getStatus() == ItemStatus.RESERVED || item.getStatus() == ItemStatus.SOLD) {
+            throw new BizException(HttpStatus.CONFLICT, "交易中或已售出的商品不能删除");
+        }
         itemMapper.update(null, Wrappers.<Item>lambdaUpdate()
                 .eq(Item::getId, item.getId())
                 .set(Item::getStatus, ItemStatus.DELETED)

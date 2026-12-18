@@ -46,6 +46,8 @@ const statusOptions = [
   { value: 'ON_SALE', label: '在售' },
   { value: 'OFF_SHELF', label: '已下架' },
   { value: 'REJECTED', label: '审核驳回' },
+  { value: 'RESERVED', label: '交易中' },
+  { value: 'SOLD', label: '已售出' },
   { value: 'DELETED', label: '已删除' },
 ]
 
@@ -245,6 +247,9 @@ onMounted(loadItems)
         </el-button>
         <el-button plain @click="router.push('/admin/points')">
           积分审核
+        </el-button>
+        <el-button plain @click="router.push('/admin/orders')">
+          订单管理
         </el-button>
       </div>
     </div>

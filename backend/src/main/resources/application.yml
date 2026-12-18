@@ -39,6 +39,10 @@ app:
   demo-mode: ${APP_DEMO_MODE:true}
   # 是否自动创建演示账号；本地 local profile 默认开启，其他环境默认关闭。
   seed-demo-data: ${APP_SEED_DEMO_DATA:false}
+  order:
+    # 自动维护任务的启动延迟/执行间隔；测试配置可调大以保持确定性。
+    maintenance-initial-delay-ms: ${ORDER_MAINTENANCE_INITIAL_DELAY_MS:60000}
+    maintenance-fixed-delay-ms: ${ORDER_MAINTENANCE_FIXED_DELAY_MS:60000}
   storage:
     # 本地开发/演示使用磁盘目录；容器部署需要挂载持久化卷或后续接入对象存储。
     upload-dir: ${APP_UPLOAD_DIR:./data/uploads}

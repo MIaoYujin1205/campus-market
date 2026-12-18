@@ -150,6 +150,7 @@ onMounted(loadUsers)
       <div class="inline-actions page-head-actions">
         <el-button plain @click="router.push('/admin/items')">商品审核</el-button>
         <el-button plain @click="router.push('/admin/points')">积分审核</el-button>
+        <el-button plain @click="router.push('/admin/orders')">订单管理</el-button>
       </div>
     </div>
 

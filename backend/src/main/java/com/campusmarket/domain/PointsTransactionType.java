@@ -10,5 +10,7 @@ public enum PointsTransactionType {
     WITHDRAW_FREEZE,
     WITHDRAW_SETTLE,
     WITHDRAW_UNFREEZE,
-    ORDER_SETTLE
+    ORDER_SETTLE,
+    ORDER_PAY,
+    ORDER_REFUND
 }

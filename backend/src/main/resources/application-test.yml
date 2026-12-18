@@ -6,5 +6,8 @@ spring:
     password:
 app:
   seed-demo-data: true
+  order:
+    maintenance-initial-delay-ms: 3600000
+    maintenance-fixed-delay-ms: 3600000
   storage:
     upload-dir: ./target/test-uploads

@@ -24,6 +24,7 @@ const loading = ref(true)
 const loadError = ref('')
 const activeImage = ref(0)
 const acting = ref('')
+const buying = ref(false)
 
 const isOwner = computed(() => {
   const sellerId = item.value?.seller?.id
@@ -31,7 +32,9 @@ const isOwner = computed(() => {
 })
 const isAdmin = computed(() => auth.isAdmin)
 const canEdit = computed(
-  () => isOwner.value && item.value?.status !== 'DELETED',
+  () =>
+    isOwner.value &&
+    !['DELETED', 'RESERVED', 'SOLD'].includes(item.value?.status),
 )
 const canOffShelf = computed(
   () => isOwner.value && item.value?.status === 'ON_SALE',
@@ -42,7 +45,15 @@ const canSubmit = computed(
     ['OFF_SHELF', 'REJECTED'].includes(item.value?.status),
 )
 const canDelete = computed(
-  () => isOwner.value && item.value?.status !== 'DELETED',
+  () =>
+    isOwner.value &&
+    !['DELETED', 'RESERVED', 'SOLD'].includes(item.value?.status),
+)
+const canBuy = computed(
+  () =>
+    Boolean(auth.user?.id) &&
+    !isOwner.value &&
+    item.value?.status === 'ON_SALE',
 )
 
 const images = computed(() => item.value?.images ?? [])
@@ -186,6 +197,32 @@ function goEdit() {
   }
 }
 
+async function buyItem() {
+  if (!item.value || buying.value) {
+    return
+  }
+  const confirmed = await confirmAction(
+    '下单后商品会进入交易中并锁定给当前买家，请在下单后 15 分钟内完成积分支付；未支付订单会自动取消。本操作只涉及模拟积分。',
+    '确认使用模拟积分购买',
+    '确认下单',
+  )
+  if (!confirmed) {
+    return
+  }
+  buying.value = true
+  try {
+    await fetchCsrf()
+    const order = await http.post('/orders', { itemId: item.value.id })
+    ElMessage.success('订单已创建，请在 15 分钟内完成支付')
+    await router.push({ name: 'orders', query: { id: order.id } })
+  } catch (error) {
+    reportError(error, '下单失败，请稍后再试')
+    await loadItem()
+  } finally {
+    buying.value = false
+  }
+}
+
 watch(
   () => route.params.id,
   () => {
@@ -219,6 +256,14 @@ watch(
           @click="router.push('/admin/items')"
         >
           商品审核
+        </el-button>
+        <el-button
+          v-if="isAdmin"
+          plain
+          size="small"
+          @click="router.push('/admin/orders')"
+        >
+          订单管理
         </el-button>
       </div>
     </div>
@@ -256,6 +301,20 @@ watch(
       >
         <strong>已下架：</strong>
         卖家可以编辑后重新提交审核；当前商品不会出现在商品广场。
+      </div>
+      <div
+        v-else-if="item.status === 'RESERVED'"
+        class="note-box item-top-alert"
+      >
+        <strong>交易中：</strong>
+        该商品已被买家下单锁定，订单完成或取消前不能编辑、下架或删除。
+      </div>
+      <div
+        v-else-if="item.status === 'SOLD'"
+        class="note-box item-top-alert"
+      >
+        <strong>已售出：</strong>
+        订单已完成，商品不再出现在商品广场。
       </div>
       <div
         v-else-if="item.status === 'DELETED'"
@@ -377,9 +436,36 @@ watch(
               删除商品
             </el-button>
           </div>
-          <p v-else class="item-owner-tip">
-            交易与积分支付会在后续阶段接入；当前阶段仅演示商品浏览、发布与审核。
-          </p>
+          <div v-else class="item-buyer-box">
+            <template v-if="canBuy">
+              <p class="item-owner-tip">
+                可用模拟积分购买：下单后商品进入交易中，支付后积分由平台托管；
+                确认收货后才会结算给卖家。全程不涉及真实资金。
+              </p>
+              <el-button
+                type="primary"
+                :loading="buying"
+                @click="buyItem"
+              >
+                用 {{ item.pricePoints }} 积分购买
+              </el-button>
+            </template>
+            <template v-else-if="!auth.isLoggedIn && item.status === 'ON_SALE'">
+              <p class="item-owner-tip">
+                登录后可使用模拟积分购买；下单后请在 15 分钟内完成支付。
+              </p>
+              <el-button
+                type="primary"
+                plain
+                @click="router.push({ name: 'login', query: { redirect: route.fullPath } })"
+              >
+                登录后购买
+              </el-button>
+            </template>
+            <p v-else class="item-owner-tip">
+              该商品当前不可购买，或您是该商品的卖家。
+            </p>
+          </div>
         </section>
       </div>
 
@@ -428,8 +514,8 @@ watch(
           </dl>
 
           <p class="seller-privacy">
-            卖家联系方式不会在商品详情页公开。根据项目规划，
-            只有在订单支付成功后才会向交易对方开放（阶段三 / 四实现）。
+            卖家联系方式不会在商品详情页公开。只有在订单支付成功后，
+            才会向该订单的交易对方开放；未支付、已取消或已退款的订单不展示联系方式。
           </p>
         </section>
       </div>

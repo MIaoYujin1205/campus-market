@@ -20,6 +20,8 @@ const itemStatusMeta = {
   ON_SALE: { label: '在售', type: 'success' },
   OFF_SHELF: { label: '已下架', type: 'info' },
   REJECTED: { label: '审核驳回', type: 'danger' },
+  RESERVED: { label: '交易中', type: 'warning' },
+  SOLD: { label: '已售出', type: 'info' },
   DELETED: { label: '已删除', type: 'info' },
 }
 
@@ -43,7 +45,34 @@ const pointsTransactionMeta = {
   WITHDRAW_FREEZE: { label: '模拟提现冻结', type: 'info' },
   WITHDRAW_SETTLE: { label: '模拟提现完成', type: 'success' },
   WITHDRAW_UNFREEZE: { label: '提现驳回解冻', type: 'warning' },
+  ORDER_PAY: { label: '订单支付托管', type: 'warning' },
+  ORDER_REFUND: { label: '订单退款', type: 'success' },
   ORDER_SETTLE: { label: '订单结算', type: 'success' },
+}
+
+const orderStatusMeta = {
+  CREATED: { label: '待支付', type: 'warning' },
+  PAID: { label: '已支付', type: 'primary' },
+  DELIVERED: { label: '已交付', type: 'success' },
+  COMPLETED: { label: '已完成', type: 'success' },
+  REFUNDING: { label: '退款审核中', type: 'warning' },
+  REFUNDED: { label: '已退款', type: 'info' },
+  CANCELLED: { label: '已取消', type: 'info' },
+}
+
+const orderActionMeta = {
+  CREATE: '创建订单',
+  PAY: '支付积分',
+  CANCEL: '取消订单',
+  TIMEOUT_CANCEL: '超时自动取消',
+  DELIVER: '卖家已交付',
+  CONFIRM: '买家确认收货',
+  AUTO_CONFIRM: '超时自动确认',
+  REFUND_REQUEST: '申请退款',
+  REFUND_APPROVE: '卖家同意退款',
+  REFUND_REJECT: '卖家驳回退款',
+  ADMIN_REFUND_APPROVE: '管理员同意退款',
+  ADMIN_REFUND_REJECT: '管理员驳回退款',
 }
 
 const pointsBucketMeta = {
@@ -111,6 +140,18 @@ export function pointsTransactionType(type) {
 
 export function pointsBucketLabel(bucket) {
   return pointsBucketMeta[bucket] ?? bucket ?? '未知'
+}
+
+export function orderStatusLabel(status) {
+  return orderStatusMeta[status]?.label ?? status ?? '未知'
+}
+
+export function orderStatusType(status) {
+  return orderStatusMeta[status]?.type ?? 'info'
+}
+
+export function orderActionLabel(action) {
+  return orderActionMeta[action] ?? action ?? '状态变更'
 }
 
 export function formatDateTime(value) {

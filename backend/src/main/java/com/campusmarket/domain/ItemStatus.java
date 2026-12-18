@@ -8,5 +8,7 @@ public enum ItemStatus {
     ON_SALE,
     OFF_SHELF,
     REJECTED,
+    RESERVED,
+    SOLD,
     DELETED
 }

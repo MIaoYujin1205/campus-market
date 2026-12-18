@@ -258,6 +258,13 @@ onMounted(async () => {
           >
             进入积分审核后台
           </el-button>
+          <el-button
+            v-if="auth.isAdmin"
+            plain
+            @click="router.push('/admin/orders')"
+          >
+            进入订单管理后台
+          </el-button>
         </div>
       </aside>
 
