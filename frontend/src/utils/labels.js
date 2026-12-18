@@ -15,6 +15,21 @@ const roleMeta = {
   ADMIN: { label: '管理员', type: 'danger' },
 }
 
+const itemStatusMeta = {
+  PENDING: { label: '待审核', type: 'warning' },
+  ON_SALE: { label: '在售', type: 'success' },
+  OFF_SHELF: { label: '已下架', type: 'info' },
+  REJECTED: { label: '审核驳回', type: 'danger' },
+  DELETED: { label: '已删除', type: 'info' },
+}
+
+const itemConditionMeta = {
+  BRAND_NEW: { label: '全新', type: 'success' },
+  LIKE_NEW: { label: '几乎全新', type: 'primary' },
+  GOOD: { label: '成色良好', type: 'info' },
+  FAIR: { label: '有使用痕迹', type: 'warning' },
+}
+
 export function campusStatusLabel(status) {
   return campusStatusMeta[status]?.label ?? status ?? '未知'
 }
@@ -37,6 +52,22 @@ export function roleLabel(role) {
 
 export function roleType(role) {
   return roleMeta[role]?.type ?? 'info'
+}
+
+export function itemStatusLabel(status) {
+  return itemStatusMeta[status]?.label ?? status ?? '未知'
+}
+
+export function itemStatusType(status) {
+  return itemStatusMeta[status]?.type ?? 'info'
+}
+
+export function itemConditionLabel(condition) {
+  return itemConditionMeta[condition]?.label ?? condition ?? '未知'
+}
+
+export function itemConditionType(condition) {
+  return itemConditionMeta[condition]?.type ?? 'info'
 }
 
 export function formatDateTime(value) {

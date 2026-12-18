@@ -139,12 +139,17 @@ onMounted(loadUsers)
 
 <template>
   <div>
-    <div class="page-intro">
-      <h1>用户管理</h1>
-      <p>
-        管理员可以按昵称或邮箱搜索用户，并演示封禁 / 解封。每次状态变更都会写入
-        admin_audit_logs；管理员账号与当前登录账号不能被修改。
-      </p>
+    <div class="page-head">
+      <div class="page-intro">
+        <h1>用户管理</h1>
+        <p>
+          管理员可以按昵称或邮箱搜索用户，并演示封禁 / 解封。每次状态变更都会写入
+          admin_audit_logs；管理员账号与当前登录账号不能被修改。
+        </p>
+      </div>
+      <div class="inline-actions page-head-actions">
+        <el-button plain @click="router.push('/admin/items')">商品审核</el-button>
+      </div>
     </div>
 
     <div class="note-box admin-note">

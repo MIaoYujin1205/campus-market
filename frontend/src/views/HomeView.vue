@@ -5,29 +5,29 @@ import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
 
-const primaryTarget = computed(() => (auth.isLoggedIn ? '/profile' : '/login'))
-const primaryLabel = computed(() => (auth.isLoggedIn ? '进入个人中心' : '使用演示账号登录'))
+const primaryTarget = computed(() => (auth.isLoggedIn ? '/items' : '/login'))
+const primaryLabel = computed(() => (auth.isLoggedIn ? '进入商品广场' : '使用演示账号登录'))
 
 const features = [
   {
+    glyph: '商',
+    title: '发布与图片上传',
+    text: '分类、1–5 张 JPG / PNG 图片（单张 ≤ 5MB）、积分定价与地点；发布后进入待审核，编辑后重新进入审核。',
+  },
+  {
+    glyph: '审',
+    title: '审核与状态流转',
+    text: '待审核 → 在售 / 驳回；在售可下架，驳回或下架后可重新提交；管理员不能审核自己发布的商品，审核写入审计日志。',
+  },
+  {
+    glyph: '搜',
+    title: '搜索与详情',
+    text: '关键词、分类、积分区间与排序分页；公开详情只展示在售商品和卖家公开资料，不露出邮箱、学号与联系方式。',
+  },
+  {
     glyph: '权',
-    title: '账户与权限',
-    text: 'Session 登录态、HttpOnly Cookie、CSRF 双提交、BCrypt 密码哈希，以及普通用户与管理员的权限边界。',
-  },
-  {
-    glyph: '认',
-    title: '模拟校园认证',
-    text: '学号 + 邮箱验证码流程。学号只保存 HMAC 哈希与掩码；验证码有有效期、尝试次数与重发限制。',
-  },
-  {
-    glyph: '私',
-    title: '隐私与联系方式',
-    text: '公开主页不返回邮箱、学号和联系方式；联系方式仅本人可见，后续订单场景才会向交易对方开放。',
-  },
-  {
-    glyph: '管',
-    title: '管理后台起点',
-    text: '管理员可搜索用户、封禁 / 解封普通用户，并写入审计日志；被封禁用户的旧 Session 会立即失效。',
+    title: '权限与图片边界',
+    text: '上传按文件头识别类型并限制频率；只有卖家本人能编辑、下架、重新提交和软删除，被封禁卖家的商品自动隐藏。',
   },
 ]
 
@@ -36,19 +36,19 @@ const demoAccounts = [
     label: '管理员',
     email: 'admin@demo.edu.cn',
     password: 'Admin@123456',
-    hint: '进入用户管理，搜索、封禁 / 解封并检查审计日志。',
+    hint: '审核 / 驳回商品，管理用户，查看审核与封禁审计日志。',
   },
   {
     label: '已认证同学',
     email: 'alice@demo.edu.cn',
     password: 'Alice@123456',
-    hint: '查看个人资料、联系方式与公开主页预览。',
+    hint: '发布商品、上传图片、管理“我的商品”，并查看个人中心。',
   },
   {
     label: '未认证同学',
     email: 'bob@demo.edu.cn',
     password: 'Bob@123456',
-    hint: '发送并验证演示验证码，完成模拟校园认证。',
+    hint: '体验模拟校园认证，再尝试发布自己的第一件商品。',
   },
 ]
 
@@ -63,7 +63,7 @@ const stages = [
     index: '02',
     title: '商品发布与审核',
     detail: '图片上传、分类、搜索、详情、上下架、编辑删除与审核。',
-    done: false,
+    done: true,
   },
   {
     index: '03',
@@ -90,7 +90,7 @@ const stages = [
   <div class="home-page">
     <section class="hero">
       <div class="hero-content">
-        <span class="eyebrow">阶段一已可运行 · 模拟积分 / 不接真实支付</span>
+        <span class="eyebrow">阶段二已可运行 · 商品发布 / 模拟积分 / 不接真实支付</span>
         <h1>
           把校园二手交易，<br />
           <span>做成一份讲得清楚的求职作品。</span>
@@ -130,18 +130,19 @@ const stages = [
 
     <div class="section-heading">
       <div>
-        <h2>阶段一已实现</h2>
+        <h2>阶段二已实现</h2>
         <p>
-          先完成账号、认证、权限与隐私这条主线；商品、积分与订单在后续阶段逐步加入。
+          账号与商品主线已打通：发布、图片上传、审核、搜索、详情、上下架与软删除；
+          积分、订单与评价举报在后续阶段逐步加入。
         </p>
       </div>
       <div class="tag-row">
-        <el-tag type="success" effect="plain">后端测试通过</el-tag>
-        <el-tag type="info" effect="plain">前端阶段一页面</el-tag>
+        <el-tag type="success" effect="plain">后端测试 11 项通过</el-tag>
+        <el-tag type="info" effect="plain">前端阶段二页面</el-tag>
       </div>
     </div>
 
-    <section class="feature-grid" aria-label="阶段一功能">
+    <section class="feature-grid" aria-label="阶段二功能">
       <article
         v-for="feature in features"
         :key="feature.title"
@@ -193,9 +194,9 @@ const stages = [
         <div class="card-heading">
           <div>
             <h2>开发进度</h2>
-            <p>阶段一已完成，接下来按计划推进商品、积分、订单和管理后台。</p>
+            <p>阶段一与阶段二已完成，接下来按计划推进积分、订单、评价举报和部署。</p>
           </div>
-          <el-tag type="success" effect="plain">1 / 5</el-tag>
+          <el-tag type="success" effect="plain">2 / 5</el-tag>
         </div>
 
         <div class="timeline">
@@ -219,7 +220,7 @@ const stages = [
           <div class="card-heading">
             <div>
               <h2>3 分钟验证路径</h2>
-              <p>建议按顺序走一遍，覆盖认证、隐私和管理边界。</p>
+              <p>建议按顺序走一遍，覆盖商品发布、审核、搜索和权限边界。</p>
             </div>
           </div>
 
@@ -227,28 +228,29 @@ const stages = [
             <div class="verify-step">
               <span class="verify-step-number">1</span>
               <span>
-                用 <strong>alice@demo.edu.cn</strong> 登录，查看个人中心与公开主页预览；
-                确认公开主页不显示邮箱、学号和联系方式。
+                用 <strong>alice@demo.edu.cn</strong> 登录，进入“发布商品”，
+                上传 1–5 张图片并提交，商品进入“待审核”。
               </span>
             </div>
             <div class="verify-step">
               <span class="verify-step-number">2</span>
               <span>
-                退出后用 <strong>bob@demo.edu.cn</strong> 登录，进入校园认证，
-                发送并填入演示验证码，完成学号认证。
+                用 <strong>admin@demo.edu.cn</strong> 登录，进入“管理后台 → 商品审核”：
+                通过一件商品，再驳回一件并填写原因。
               </span>
             </div>
             <div class="verify-step">
               <span class="verify-step-number">3</span>
               <span>
-                用 <strong>admin@demo.edu.cn</strong> 登录，搜索并封禁 / 解封普通用户；
-                验证管理员账号与自己不能被修改。
+                打开“商品广场”，用关键词、分类和积分区间筛选；
+                确认公开详情只展示在售商品和卖家公开资料。
               </span>
             </div>
             <div class="verify-step">
               <span class="verify-step-number">4</span>
               <span>
-                注册一个新的同学账号并登录，确认初始信用分为 100、校园认证状态为未认证。
+                回到 alice 的“我的商品”，查看已下架 / 驳回商品并重新提交；
+                同时确认管理员不能审核自己发布的商品。
               </span>
             </div>
           </div>
@@ -256,9 +258,9 @@ const stages = [
 
         <div class="note-box">
           <strong>当前阶段边界：</strong>
-          商品、积分、订单、评价和举报尚未开放。阶段一重点验证：
-          业务错误返回明确 HTTP 状态码、写接口需要 CSRF、越权访问被拒绝、
-          学号只保留哈希、封禁用户旧会话立即失效。
+          积分、订单、评价和举报尚未开放。阶段二重点验证：
+          商品状态流转、上传校验与频率限制、卖家权限、审核审计、
+          以及公开接口不泄露联系方式；阶段一的 Session / CSRF / 学号哈希保护继续有效。
         </div>
       </section>
     </div>

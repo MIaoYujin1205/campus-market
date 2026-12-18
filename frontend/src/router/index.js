@@ -1,10 +1,15 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 import { useAuthStore } from '@/stores/auth'
+import AdminItemsView from '@/views/AdminItemsView.vue'
 import AdminUsersView from '@/views/AdminUsersView.vue'
 import CampusVerifyView from '@/views/CampusVerifyView.vue'
 import HomeView from '@/views/HomeView.vue'
+import ItemDetailView from '@/views/ItemDetailView.vue'
+import ItemEditView from '@/views/ItemEditView.vue'
+import ItemListView from '@/views/ItemListView.vue'
 import LoginView from '@/views/LoginView.vue'
+import MyItemsView from '@/views/MyItemsView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import ProfileView from '@/views/ProfileView.vue'
 import RegisterView from '@/views/RegisterView.vue'
@@ -29,6 +34,36 @@ const routes = [
     meta: { title: '注册', guestOnly: true },
   },
   {
+    path: '/items',
+    name: 'item-list',
+    component: ItemListView,
+    meta: { title: '商品广场' },
+  },
+  {
+    path: '/items/new',
+    name: 'item-new',
+    component: ItemEditView,
+    meta: { title: '发布商品', requiresAuth: true },
+  },
+  {
+    path: '/items/:id/edit',
+    name: 'item-edit',
+    component: ItemEditView,
+    meta: { title: '编辑商品', requiresAuth: true },
+  },
+  {
+    path: '/items/:id',
+    name: 'item-detail',
+    component: ItemDetailView,
+    meta: { title: '商品详情' },
+  },
+  {
+    path: '/my-items',
+    name: 'my-items',
+    component: MyItemsView,
+    meta: { title: '我的商品', requiresAuth: true },
+  },
+  {
     path: '/profile',
     name: 'profile',
     component: ProfileView,
@@ -45,6 +80,12 @@ const routes = [
     name: 'admin-users',
     component: AdminUsersView,
     meta: { title: '用户管理', requiresAuth: true, requiresAdmin: true },
+  },
+  {
+    path: '/admin/items',
+    name: 'admin-items',
+    component: AdminItemsView,
+    meta: { title: '商品审核', requiresAuth: true, requiresAdmin: true },
   },
   {
     path: '/:pathMatch(.*)*',

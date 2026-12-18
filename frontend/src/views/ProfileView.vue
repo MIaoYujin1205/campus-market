@@ -244,6 +244,13 @@ onMounted(async () => {
           >
             进入用户管理后台
           </el-button>
+          <el-button
+            v-if="auth.isAdmin"
+            plain
+            @click="router.push('/admin/items')"
+          >
+            进入商品审核后台
+          </el-button>
         </div>
       </aside>
 

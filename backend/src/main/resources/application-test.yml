@@ -6,3 +6,5 @@ spring:
     password:
 app:
   seed-demo-data: true
+  storage:
+    upload-dir: ./target/test-uploads

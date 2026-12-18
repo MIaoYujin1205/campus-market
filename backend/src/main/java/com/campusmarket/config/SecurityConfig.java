@@ -84,6 +84,13 @@ public class SecurityConfig {
                                 "/actuator/health"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/*").permitAll()
+                        // 我的商品必须先匹配“需要登录”，否则会被下面公开的 /api/v1/items/* 覆盖。
+                        .requestMatchers(HttpMethod.GET, "/api/v1/items/mine").authenticated()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/categories",
+                                "/api/v1/items",
+                                "/api/v1/items/*",
+                                "/uploads/**").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
