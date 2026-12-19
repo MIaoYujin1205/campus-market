@@ -1,9 +1,9 @@
-# 阶段七交付说明：零预算部署配置与本地验证
+# 阶段七交付说明：零预算部署配置、本地验证与上线验收
 
-> **演示声明：** 本项目只用于学习和求职展示，不接入真实支付通道，不处理真实资金。阶段七新增的只是部署配置与访问边界，不改变业务数据、模拟积分、模拟充提或订单托管的演示性质。**本文的云端步骤尚未由本仓库实际执行验证**；请以平台当时控制台和官方文档为准。
+> **演示声明：** 本项目只用于学习和求职展示，不接入真实支付通道，不处理真实资金。阶段七新增的只是部署配置与访问边界，不改变业务数据、模拟积分、模拟充提或订单托管的演示性质。**2026-12-20 更新：用户已把仓库推送到 GitHub 并在 Railway 上线，本文保留 2026-12-19 的本地验证记录，并新增第 10 节线上 HTTP 验收补记。** 平台政策、免费额度与账号中的实际配置仍请以 Railway 当时控制台和官方文档为准。
 
-- 验证时间：2026-12-19
-- 当前进度：7 / 8（阶段七）
+- 验证时间：2026-12-19（本地验证）；2026-12-20（GitHub Actions 与线上 HTTP 验收）
+- 当前进度：7 / 8（阶段七交付时；后续阶段八见[阶段八交付说明](stage-8.md)）
 - 上一阶段：[阶段六交付说明](stage-6.md)
 - 总体说明：[README](../README.md)
 - 对应文件：仓库根目录的 [`Dockerfile`](../Dockerfile)、[`docker-compose.yml`](../docker-compose.yml)、[`docker-entrypoint.sh`](../docker-entrypoint.sh)、[`.dockerignore`](../.dockerignore) 与 [`backend/src/main/resources/application-deploy.yml`](../backend/src/main/resources/application-deploy.yml)
@@ -20,7 +20,7 @@
 4. 增加 `.dockerignore` 与 `.env.example` 的部署变量说明。
 5. 在本机实际重建前端与 jar，并用 **deploy profile + 外部数据目录** 跑了两轮真实 HTTP 冒烟：第一轮建数据，第二轮在同一数据目录重启并验证持久化和 Secure Cookie 头部。
 
-**没有做 / 不能声称做过：** 本机没有 Docker、Podman、Buildah 或已安装发行版的 WSL，也没有 Railway/Render 账号或 git remote。因此本轮**没有实际执行 `docker build` / `docker compose up`，也没有把项目部署到 Railway 或 Render**。本文给出可直接使用的配置与操作步骤，但平台构建、远程休眠/唤醒、真实 HTTPS 代理和免费额度扣费都需用户在拥有账号后核对。没有改数据库迁移、API、前端业务页面或演示截图；截图最近一次功能改版仍是阶段五。
+**截至 2026-12-19 的本地验证边界：** 本机没有 Docker、Podman、Buildah 或已安装发行版的 WSL，当时也没有 Railway/Render 账号或 git remote，因此本轮**没有在本机执行 `docker build` / `docker compose up`，也没有把项目部署到 Railway 或 Render**。2026-12-20 更新：用户已把仓库推送到 GitHub，并以 Railway 完成远端构建与部署；公开站点、HTTPS 与 Cookie 的实测范围见第 10 节，本机的 `docker compose` 仍未执行。阶段七没有改数据库迁移、API、前端业务页面或演示截图；阶段八才更新首页状态与截图。
 
 ## 2. 部署架构与文件
 
@@ -92,7 +92,7 @@ flowchart LR
 
 ## 4. Railway 主方案：操作步骤
 
-以下是在有 Railway 账号且已把仓库推到 GitHub 后，在你的账号里要做的步骤。**本仓库当前没有 remote，以下未在本机执行到云端结束。**
+以下步骤已于 2026-12-20 由用户在 GitHub 与 Railway 账号中实际执行成功并上线；这里保留完整步骤供复现。线上实际结果与未验证边界见第 10 节。
 
 1. 在 GitHub 新建空仓库，把 `main` 分支推上去。确认远端历史中没有 `.env`、真实 pepper 或数据库密码；`.gitignore` 已忽略 `.env*` 与本地数据。
 2. 登录 Railway，新建项目，选择从 GitHub 仓库部署（如当前界面要求授权仓库访问，按页面操作）；新账号先看 Trial 与 Free 计划说明，确认没有误选需要付费的 Hobby 等计划。
@@ -103,8 +103,8 @@ flowchart LR
    - 不需要手动设 `PORT`；Railway 会注入。`APP_DATA_DIR=/data`、`APP_UPLOAD_DIR=/data/uploads` 可显式设置（与镜像默认相同），`SPRING_PROFILES_ACTIVE=deploy`（镜像已设置）。不要同时套用本地 `.env.example` 的 `APP_UPLOAD_DIR=./data/uploads`。
 5. 在服务里添加一个 Volume 并把它挂载到 **`/data`**。H2 数据和 uploads 都在这个卷中；不创建卷，重启/重新部署后数据会丢。免费计划可用容量只有 0.5GB，图片每张最多 5MB，演示时不要批量上传。
 6. 在服务 Networking/Public Networking 生成一个平台域名。若控制台要求填写目标端口，以服务日志显示的实际监听端口为准；在平台未用不同 `PORT` 覆盖时应用默认监听 `8080`。Healthcheck Path 填 `/actuator/health`（没有 `railway.json`，需在控制台设置或确认平台生成）。
-7. 打开生成域名，检查首页、登录、`/actuator/health`、商品分类、上传图片（`/uploads/...`）和订单页面是否正常。演示账号同 [`README`](../README.md) 的账号表；登录后所有积分、充值、提现、订单支付与托管仍是模拟。`/admin` 等后台页面只应使用合成演示数据。
-8. **持久化验证**：在 Railway 触发一次重新部署或重启（不删除卷），确认刚注册的用户、创建的商品及其图片仍存在。平台休眠唤醒和真实 HTTPS 的 Cookie 行为需你在浏览器开发者工具中再确认。
+7. 打开生成域名，检查首页、登录、`/actuator/health`、商品分类、上传图片（`/uploads/...`）和订单页面是否正常。演示账号同 [`README`](../README.md) 的账号表；登录后所有积分、充值、提现、订单支付与托管仍是模拟。`/admin` 等后台页面只应使用合成演示数据。线上已对健康检查、首页/静态资源、SPA 路由、分类、管理员登录/退出与后台统计完成只读 HTTP 验收，详见第 10 节。
+8. **持久化验证**：在 Railway 触发一次重新部署或重启（不删除卷），确认刚注册的用户、创建的商品及其图片仍存在。平台休眠唤醒和真实 HTTPS 的 Cookie 行为需你在浏览器开发者工具中再确认。2026-12-20 已验证公开站点的 HTTPS 跳转与 Secure Cookie；**重启后的线上卷持久化尚未复测**，仍建议按本步骤自行验证。
 9. **重置演示数据**：停止服务后删除或重新创建该服务的 `/data` 卷，再确保 `APP_SEED_DEMO_DATA=true` 后启动；服务会重新迁移并创建演示种子。不要在多人访客使用时突然清数据，最好在 README 里说明这是会重置的演示实例。卷备份/下载的具体控制台入口和 CLI 命令未在本机验证，请以 Railway 当前文档为准；需要备份时优先在停写时通过控制台/CLI 下载 `/data` 下的两个文件树。
 
 **排障提示（未实际遇到但可能发生）：** 部署后打不开先看 Deploy Logs 和 Build Logs；确认变量没有引用不存在的数据库、`PORT` 没有被误固定；健康检查要访问应用实际监听的端口。若健康检查 502/超时，检查日志里的 Java 错误、容器是否有足够内存和卷是否挂到了 `/data`。免费服务的日志可能与会话/上下文有关，需要以平台当前界面为准。
@@ -121,8 +121,8 @@ flowchart LR
 
 ## 6. HTTPS、Cookie、密钥与隐私
 
-- `application-deploy.yml` 把 Session Cookie 和 CSRF Cookie 的 secure 都绑定 `${APP_COOKIE_SECURE:true}`，默认公网走 HTTPS 时生效；`server.forward-headers-strategy=native` 用于让 Spring 识别 Railway/Render 代理的协议和主机头。**真实平台的 TLS、反向代理、健康检查和重定向行为没有在本机或云端实测**。
-- 本地 HTTP smoke（`APP_COOKIE_SECURE=false`）看到 `XSRF-TOKEN` 非 Secure、非 HttpOnly、SameSite=Lax；重启并设 `APP_COOKIE_SECURE=true` 时验证到 `XSRF-TOKEN` 带 Secure 且仍可读（前端要读它回填 CSRF header），JSESSIONID 若签发也带 Secure。HTTPS 登录链路仍以部署后的浏览器验证为准。
+- `application-deploy.yml` 把 Session Cookie 和 CSRF Cookie 的 secure 都绑定 `${APP_COOKIE_SECURE:true}`，默认公网走 HTTPS 时生效；`server.forward-headers-strategy=native` 用于让 Spring 识别 Railway/Render 代理的协议和主机头。2026-12-20 已在 Railway 实际域名验证：`http://` 请求返回 `301` 跳转到 `https://`，健康检查返回 `UP`，响应含 HSTS、`X-Content-Type-Options: nosniff` 与 `X-Frame-Options: DENY`；`Content-Security-Policy` 与 `Referrer-Policy` 仍未设置。
+- 本地 HTTP smoke（`APP_COOKIE_SECURE=false`）看到 `XSRF-TOKEN` 非 Secure、非 HttpOnly、SameSite=Lax；重启并设 `APP_COOKIE_SECURE=true` 时验证到 `XSRF-TOKEN` 带 Secure 且仍可读（前端要读它回填 CSRF header），JSESSIONID 若签发也带 Secure。2026-12-20 在线上确认 `XSRF-TOKEN` 为 Secure、非 HttpOnly、SameSite=Lax，管理员登录后签发的 `JSESSIONID` 为 Secure、HttpOnly、SameSite=Lax；管理员登录、`/auth/me` 与退出链路正常。该结论只覆盖本次域名与平台行为。
 - 不要把 `.env` 或真实 pepper 推到 Git；仓库里的 sample 随机值只是占位。`APP_SEED_DEMO_DATA=true` 时演示管理员口令是公开的，因此这台演示实例**必须当作人人都能登录的公共沙箱**：只放合成内容，不放真实用户资料或联系方式。
 - 部署 profile 只暴露 `/actuator/health`，`show-details=never`；不暴露 `/actuator/env`。但 Actuator、登录/限流、上传大小、会话仍沿用项目已有安全边界，本项目没有做过生产级渗透测试或真实个人信息保护评估。
 - H2 数据库文件和上传图片都在 `/data`。应用以 UID 65534 运行；entrypoint 先修卷权限。若平台强制非 root 启动，需确认卷的写权限并阅读平台说明（Railway 文档提到 root 所有的卷与非 root 场景）。上传目录公开供 `/uploads/**` 访问是演示方案，不等于生产对象存储安全。
@@ -144,7 +144,7 @@ cd ..\backend
 
 - 前端构建 exit 0：1690 modules，入口 `index-DPmobpIA.js` 1,092.36 kB（gzip 356.70 kB）、CSS `index-CKeeBarc.css` 426.30 kB（gzip 59.49 kB），22 个页面 chunk 0.93–21.26 kB；仍保留 Vite >500kB 警告。本轮没有改前端业务代码。
 - 后端 jar：`backend/target/campus-market-0.0.1-SNAPSHOT.jar`，42,341,946 bytes（包含最后加入的 `server.port: ${PORT:8080}` 部署配置）。mvn package exit 0。
-- **Dockerfile 未构建**：本机无 Docker/Podman/Buildah，WSL 没有已安装发行版。上面的前端和后端构建只是本地 Maven/Node 构建，不等于 `docker build` 通过。Docker Hub 的 `node:24-bookworm-slim`、`maven:3.9-eclipse-temurin-21`、`eclipse-temurin:21-jre-noble` 标签在当日能查到，但第一次远程 build 仍可能因网络/平台或依赖解析差异失败。
+- **本机 Dockerfile 未构建，Railway 远端已构建成功**：本机无 Docker/Podman/Buildah，WSL 没有已安装发行版；上面的前端和后端构建只是本地 Maven/Node 构建，不等于本机 `docker build` 通过。Docker Hub 的 `node:24-bookworm-slim`、`maven:3.9-eclipse-temurin-21`、`eclipse-temurin:21-jre-noble` 标签在当日能查到。2026-12-20 用户用 Railway 从 GitHub 仓库远端构建并启动成功，说明这份 Dockerfile 在 Railway 的构建环境可用；本机 `docker compose` 及 entrypoint 的降权/权限细节仍未在本地验证。
 
 ### 7.2 deploy profile 本地 jar 冒烟（不是 Docker，也不是云端）
 
@@ -192,13 +192,13 @@ java -jar backend\target\campus-market-0.0.1-SNAPSHOT.jar
 
 ## 8. 已知限制与上线前还要验证什么
 
-- **未实际 Docker build / compose / 云端部署**：Dockerfile 采用 `node:24-bookworm-slim`、`maven:3.9-eclipse-temurin-21`、`eclipse-temurin:21-jre-noble`，安装了 `curl`、`util-linux`（`setpriv`），但平台构建环境、Maven `dependency:go-offline` 缓存、apt 网络和实际启动时权限需第一次真实构建验证。
+- **本地 Docker build / compose 仍未验证，云端已上线**：2026-12-20 Railway 的远端构建和部署成功，公开站点通过第 10 节的 19 项 HTTP 检查；但本机没有 Docker，`docker compose up --build`、entrypoint 的 UID 65534 降权与卷权限仍只经过静态检查，不能把远端成功外推到本机 compose。
 - **免费配额和休眠是外部可变信息**：Railway/Render 的额度、试用、卷删除规则与价格可能变；本文是 2026-12-19 的官方文档摘要而非合同。Railway Free 0.5GB 卷由 H2 与 uploads 共享，免费服务会休眠；超过 $5 月用量会停服。Render Free 不挂持久盘，不该用来长期保留演示数据。
-- **0.5GB RAM/低资源没有实测**：镜像使用 `-XX:MaxRAMPercentage=70` 仅是控制 Java 堆比例，未测 Railway 0.5GB 限制下的冷启动、OOM 或健康检查。真实 HTTPS 下 Cookie、反向代理跳转和 `forward-headers-strategy=native` 需验证。
+- **低资源与线上边界没有全面实测**：镜像使用 `-XX:MaxRAMPercentage=70` 仅是控制 Java 堆比例，0.5GB RAM 下的 OOM 风险、具体免费额度与休眠行为未独立测量。2026-12-20 已在本次 Railway 域名验证 HTTPS 301/HSTS/Secure Cookie/admin 登录；线上重启/重部署后的卷持久化、完整交易流程、出站图片与国内访问仍没有在线上逐项验收。
 - **休眠影响定时任务**：订单 15 分钟自动取消、交付 7 天自动确认依赖运行中的 `@Scheduled`；应用休眠时不运行，唤醒后任务按固定延迟调度。休眠期间的超时/确认时点可能延后，这是演示可接受限制，不是可靠定时任务系统。
 - **单实例限制**：H2 文件锁、Session、登录限流和上传限流都在单进程内；不能把副本数提高到 2。重启后内存限流清零、登录会话保存在服务器 session（应用重启需要重新登录）。当前没有 Redis、外部数据库、对象存储或队列。
 - **数据备份/清理**：没有自动备份、上传孤儿文件清理、卷配额告警或后台备份下载功能。演示卷随时可能被重置；不要把唯一数据只放在 Railway 临时卷里。免费平台域名与国内访问稳定性也不保证。
-- **MySQL/其他平台**：MySQL 8.4 profile 仍未被真实 MySQL 验证；部署方案先选 H2 单卷是为压缩成本和复杂度，不是生产数据库方案。部署截图沿用阶段五，顶部演示声明和界面是模拟积分，不要把它当真实支付平台。
+- **MySQL/其他平台**：MySQL 8.4 profile 仍未被真实 MySQL 验证；部署方案先选 H2 单卷是为压缩成本和复杂度，不是生产数据库方案。阶段七未改界面，截图沿用阶段五；阶段八更新首页状态后的截图见 [阶段八交付说明](stage-8.md)。顶部演示声明和界面始终表明这是模拟积分平台，不要把它当真实支付平台。
 
 ## 9. 参考来源（2026-12-19 查看，可能变化）
 
@@ -209,4 +209,43 @@ java -jar backend\target\campus-market-0.0.1-SNAPSHOT.jar
 - Railway 应用未响应/PORT 排障：<https://docs.railway.com/networking/troubleshooting/application-failed-to-respond>
 - Railway config-as-code（已标记弃用）：<https://docs.railway.com/config-as-code/reference>
 - Render free：<https://render.com/docs/free>
+- GitHub Actions 实际运行：<https://github.com/MIaoYujin1205/campus-market/actions/runs/50481124566>
+- GitHub 公开仓库与线上演示：<https://github.com/MIaoYujin1205/campus-market>、<https://campus-market-production-755241d2.up.railway.app/>
 - 本项目阶段七文件、Docker Hub 标签查询与本地构建/冒烟结果：以本仓库提交的源码、[README](../README.md) 和本文为准。政策、配额与平台条款请以你账号中的控制台和官方最新文本为准。
+
+## 10. 上线验收补记（2026-12-20）
+
+阶段七最初的“本地验证”并不等于线上验收。2026-12-20 用户完成 GitHub 推送与 Railway 部署后，补充了以下实际观测；本节是发布时的事实记录，不改变业务范围，也不代表真实资金业务已上线。
+
+### 10.1 仓库、CI 与部署
+
+- 仓库公开：<https://github.com/MIaoYujin1205/campus-market>，部署提交/远端 `main` 为 `e15fb7c`（`feat: deliver stage 7 deployment configuration`）。
+- GitHub Actions [run 50481124566](https://github.com/MIaoYujin1205/campus-market/actions/runs/50481124566) 为 `completed / success`，`Backend · Java 21` 与 `Frontend · Node 24` 两个 job 均成功。
+- GitHub Deployments 记录 deployment `8690950680` 的最新状态为 `success`；Railway 创建并从 GitHub 仓库远端构建、部署成功。
+- 公开地址：<https://campus-market-production-755241d2.up.railway.app/>（Railway 默认 `*.up.railway.app` 域名，未购买自定义域名）。首次冷启动请求约 2 秒内返回，之后的请求较快；没有购买任何服务或域名。
+
+### 10.2 线上 HTTP 验收结果（19 / 19）
+
+用临时 Node 脚本（非仓库测试、验收后已删除）请求公开站点，得到 `LIVE_CHECK_SUMMARY 19/19 passed`；只做了只读查询与一次管理员登录/退出，没有写商品、订单、注册或充值数据。2026-12-20 的线上响应如下：
+
+| 检查 | 实际结果 |
+| --- | --- |
+| HTTPS 跳转 | `http://` → `301`，`Location` 指向 `https://` 同一域名 |
+| 健康检查 | `GET /actuator/health` → `200`，`{"groups":["liveness","readiness"],"status":"UP"}` |
+| 安全响应头 | 有 `Strict-Transport-Security`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`；`Content-Security-Policy` 与 `Referrer-Policy` 未设置 |
+| 首页与静态资源 | `/` → `200`，HTML 含 `<div id="app">` 与 `/assets/index-DPmobpIA.js`；JS → `200`（1,092,365 bytes，`text/javascript`），`/favicon.svg` → `200` |
+| SPA 路由 | `/orders`、`/admin` 通过 SPA fallback 返回 `200` 且有应用挂载点 |
+| 分类与公开列表 | `/api/v1/categories` → `200`，7 个中文分类；`/api/v1/items?page=1&size=5` → `200`，`total=0` |
+| 匿名授权 | 匿名 `/api/v1/auth/me` → `401`；匿名 `/api/v1/admin/stats` → `401` |
+| CSRF Cookie | `GET /api/v1/auth/csrf` → `200`；`XSRF-TOKEN`：Secure=true、HttpOnly=false、SameSite=Lax |
+| 管理员登录 | 用 README 公开的 `admin@demo.edu.cn / Admin@123456` + 正确 CSRF header → `200`；`/auth/me` 返回 role ADMIN；`JSESSIONID`：Secure=true、HttpOnly=true、SameSite=Lax |
+| 管理统计与退出 | `/api/v1/admin/stats` → `200`，`users=3, items=0, orders=0`；`POST /auth/logout` → `200`，随后 `/auth/me` → `401` |
+
+另用无头 Chrome 确认 Vue 首页真实渲染（DOM 已包含“把校园二手交易”“演示用途”“登录”“注册”“我的订单”“管理后台”等文本；截图仅用于当次检查，HTTP 阶段和截图临时文件均已清理）。**线上仍为初始空库**（3 个演示账号、0 商品、0 订单），本次没有在线上运行完整下单/评价/上传/充提流程，也没有注册或写入任何测试账户；这些流程由本地自动化测试和历史浏览器验收覆盖。公开部署开启 `APP_SEED_DEMO_DATA=true` 后固定演示账号口令公开，只能放合成演示数据。
+
+### 10.3 仍未在线上验证的边界
+
+- 没有在 Railway 重启/重新部署实例来验证卷内 H2 与 uploads 的持久化（仅验证了当前运行实例可用；本地 `deploy` profile 重启持久化已在 2026-12-19 的 19 项中通过）。
+- 没有实测 0.5GB RAM / 0.5GB 卷的余量、OOM、长期休眠后的定时任务、Railway Trial/Free 的计费计划与用量；平台政策可能变化，以控制台为准。
+- 没有验证 MySQL、本机 Docker build / docker compose，也没有验证境内访问速度或完成 ICP 等手续；CSP、Referrer-Policy 尚未配置，可作为后续加固项。
+- 上线后如再推送新提交，Railway 会从 GitHub 自动重新部署；修改首页状态后的实际线上复核见[阶段八交付说明](stage-8.md)。
