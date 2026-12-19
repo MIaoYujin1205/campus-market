@@ -58,7 +58,7 @@ public class CampusVerificationService {
 
     @Transactional
     public VerificationCodeResponse sendCode(Long userId, String rawStudentId, String requestIp) {
-        User user = userService.requireById(userId);
+        User user = userService.requireActiveForUpdate(userId);
         if (user.getCampusStatus() == CampusStatus.VERIFIED) {
             throw new BizException(HttpStatus.CONFLICT, "已完成校园认证");
         }
@@ -143,6 +143,7 @@ public class CampusVerificationService {
      */
     @Transactional(noRollbackFor = BizException.class)
     public UserMe verify(Long userId, VerifyRequest request) {
+        User user = userService.requireActiveForUpdate(userId);
         CampusVerificationRequest pending = verificationMapper.selectById(request.verificationId());
         if (pending == null || !pending.getUserId().equals(userId)) {
             throw new BizException(HttpStatus.NOT_FOUND, "验证请求不存在");
@@ -192,7 +193,6 @@ public class CampusVerificationService {
             );
         }
 
-        User user = userService.requireById(userId);
         if (user.getCampusStatus() == CampusStatus.VERIFIED) {
             throw new BizException(HttpStatus.CONFLICT, "已完成校园认证");
         }

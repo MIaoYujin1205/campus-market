@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -14,21 +15,34 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.campusmarket.common.BizException;
 import com.campusmarket.domain.AdminAuditLog;
+import com.campusmarket.domain.CreditReason;
+import com.campusmarket.domain.UserStatus;
+import com.campusmarket.dto.UserDtos.UpdateContactRequest;
+import com.campusmarket.dto.UserDtos.UpdateProfileRequest;
+import com.campusmarket.dto.UserDtos.UpdateUserStatusRequest;
 import com.campusmarket.mapper.AdminAuditLogMapper;
+import com.campusmarket.service.AdminUserService;
+import com.campusmarket.service.CreditService;
+import com.campusmarket.service.UserService;
 import com.jayway.jsonpath.JsonPath;
 
 import jakarta.servlet.http.Cookie;
@@ -49,6 +63,18 @@ class StageOneIntegrationTest {
 
     @Autowired
     private AdminAuditLogMapper adminAuditLogMapper;
+
+    @Autowired
+    private TransactionTemplate transactions;
+
+    @Autowired
+    private UserService users;
+
+    @Autowired
+    private AdminUserService admins;
+
+    @Autowired
+    private CreditService credit;
 
     @Test
     void csrfEndpointReturnsTokenAndCookieAndRejectsUnsafeRequestWithoutToken() throws Exception {
@@ -123,6 +149,64 @@ class StageOneIntegrationTest {
         mockMvc.perform(get("/api/v1/auth/me").session(session.session()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.contactPhone").value("13800000000"));
+    }
+
+    @Test
+    void clearingOptionalProfileFieldsPersistsAndOmittedFieldsSurvive() throws Exception {
+        SessionInfo user = registerAndLogin("资料测试");
+        mockMvc.perform(patchJson("/api/v1/users/me", """
+                {"nickname":"资料测试","school":"大学","major":"软件","grade":"2024","bio":"合成简介"}
+                """, fetchCsrf()).session(user.session()))
+                .andExpect(status().isOk());
+        mockMvc.perform(patchJson("/api/v1/users/me", """
+                {"nickname":"新昵称","major":"  ","grade":"","bio":""}
+                """, fetchCsrf()).session(user.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.school").value("大学"));
+        mockMvc.perform(get("/api/v1/users/{id}", user.userId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.school").value("大学"))
+                .andExpect(jsonPath("$.data.major").doesNotExist())
+                .andExpect(jsonPath("$.data.grade").doesNotExist())
+                .andExpect(jsonPath("$.data.bio").doesNotExist());
+    }
+
+    @Test
+    void staleProfileCannotUndoCommittedBan() throws Exception {
+        SessionInfo user = registerAndLogin("并发资料");
+        SessionInfo admin = login("admin@demo.edu.cn", "Admin@123456");
+        // 让另一个事务在当前事务读取旧资料后提交，固定交错顺序，不依赖 sleep。
+        BizException ex = assertThrows(BizException.class, () -> transactions.executeWithoutResult(status -> {
+            assertEquals(UserStatus.ACTIVE, users.requireById(user.userId()).getStatus());
+            runInOtherTransaction(() -> admins.changeStatus(admin.userId(), user.userId(),
+                    new UpdateUserStatusRequest(UserStatus.BANNED)));
+            users.updateProfile(user.userId(), new UpdateProfileRequest("并发改名", null, null, null, null));
+        }));
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+        assertEquals(UserStatus.BANNED, users.requireById(user.userId()).getStatus());
+        mockMvc.perform(get("/api/v1/auth/me").session(user.session())).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void staleContactUpdatePreservesCommittedCreditChange() throws Exception {
+        SessionInfo user = registerAndLogin("并发联系");
+        transactions.executeWithoutResult(status -> {
+            assertEquals(100, users.requireById(user.userId()).getCreditScore());
+            runInOtherTransaction(() -> credit.adjust(user.userId(), -5, CreditReason.REPORT_UPHELD,
+                    "REPORT", user.userId(), "TEST:CREDIT:" + user.userId(), "并发积分测试"));
+            users.updateContact(user.userId(), new UpdateContactRequest("new_contact", null, null));
+        });
+        var saved = users.getMe(user.userId());
+        assertEquals("new_contact", saved.contactWechat());
+        assertEquals(95, saved.creditScore());
+    }
+
+    private void runInOtherTransaction(Runnable action) {
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            executor.submit(action).get(5, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            throw new AssertionError("并发写入未完成", e);
+        }
     }
 
     @Test

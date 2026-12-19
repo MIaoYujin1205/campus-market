@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -187,6 +188,25 @@ class StageFourIntegrationTest {
         assertEquals(ItemStatus.SOLD, itemMapper.selectById(itemId).getStatus());
         assertEquals(200L, balanceOf(buyer.userId(), PointsBucket.AVAILABLE));
         assertEquals(300L, balanceOf(seller.userId(), PointsBucket.AVAILABLE));
+
+        // 清空后从数据库重新读取，已完成订单也不能再展示旧联系方式。
+        Csrf csrf = fetchCsrf();
+        mockMvc.perform(put("/api/v1/users/me/contact").session(buyer.session())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"wechat":"  ","qq":null,"phone":""}
+                                """)
+                        .cookie(csrf.cookie()).header("X-XSRF-TOKEN", csrf.token()))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/auth/me").session(buyer.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.contactWechat").doesNotExist())
+                .andExpect(jsonPath("$.data.contactQq").doesNotExist())
+                .andExpect(jsonPath("$.data.contactPhone").doesNotExist());
+        mockMvc.perform(get("/api/v1/orders/{id}", orderId).session(seller.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.buyerContact").doesNotExist())
+                .andExpect(jsonPath("$.data.sellerContact.wechat").value("seller_wx"));
 
         // 管理员能看到订单，但不应通过管理员列表拿到交易双方的联系方式。
         mockMvc.perform(get("/api/v1/admin/orders").param("keyword", orderNo).session(admin.session()))

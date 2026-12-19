@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.campusmarket.common.BizException;
 import com.campusmarket.domain.User;
 import com.campusmarket.domain.UserStatus;
@@ -31,7 +32,23 @@ public class UserService {
     }
 
     public User requireById(Long id) {
-        User user = userMapper.selectById(id);
+        return requireUser(userMapper.selectById(id));
+    }
+
+    // 供同一事务内的写操作使用，避免用旧资料覆盖封禁、认证或信用分变动。
+    User requireForUpdate(Long id) {
+        return requireUser(userMapper.selectByIdForUpdate(id));
+    }
+
+    User requireActiveForUpdate(Long id) {
+        User user = requireForUpdate(id);
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new BizException(HttpStatus.FORBIDDEN, "账号当前不可用");
+        }
+        return user;
+    }
+
+    private User requireUser(User user) {
         if (user == null) {
             throw new BizException(HttpStatus.NOT_FOUND, "用户不存在");
         }
@@ -45,26 +62,29 @@ public class UserService {
 
     @Transactional
     public UserMe updateProfile(Long userId, UpdateProfileRequest request) {
-        User user = requireById(userId);
-        user.setNickname(request.nickname().trim());
-        user.setSchool(clean(request.school()));
-        user.setMajor(clean(request.major()));
-        user.setGrade(clean(request.grade()));
-        user.setBio(clean(request.bio()));
-        user.setUpdatedAt(LocalDateTime.now());
-        userMapper.updateById(user);
-        return toMe(user);
+        requireActiveForUpdate(userId);
+        // PATCH 的可选字段未传或为 null 时保留原值，传空白字符串时显式写入 SQL NULL。
+        userMapper.update(null, Wrappers.<User>lambdaUpdate()
+                .eq(User::getId, userId)
+                .set(User::getNickname, request.nickname().trim())
+                .set(request.school() != null, User::getSchool, clean(request.school()))
+                .set(request.major() != null, User::getMajor, clean(request.major()))
+                .set(request.grade() != null, User::getGrade, clean(request.grade()))
+                .set(request.bio() != null, User::getBio, clean(request.bio()))
+                .set(User::getUpdatedAt, LocalDateTime.now()));
+        return getMe(userId);
     }
 
     @Transactional
     public UserMe updateContact(Long userId, UpdateContactRequest request) {
-        User user = requireById(userId);
-        user.setContactWechat(clean(request.wechat()));
-        user.setContactQq(clean(request.qq()));
-        user.setContactPhone(clean(request.phone()));
-        user.setUpdatedAt(LocalDateTime.now());
-        userMapper.updateById(user);
-        return toMe(user);
+        requireActiveForUpdate(userId);
+        userMapper.update(null, Wrappers.<User>lambdaUpdate()
+                .eq(User::getId, userId)
+                .set(User::getContactWechat, clean(request.wechat()))
+                .set(User::getContactQq, clean(request.qq()))
+                .set(User::getContactPhone, clean(request.phone()))
+                .set(User::getUpdatedAt, LocalDateTime.now()));
+        return getMe(userId);
     }
 
     /**

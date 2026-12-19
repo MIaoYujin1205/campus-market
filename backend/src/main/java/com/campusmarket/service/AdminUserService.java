@@ -58,7 +58,7 @@ public class AdminUserService {
         if (adminId.equals(targetId)) {
             throw new BizException(HttpStatus.BAD_REQUEST, "不能修改自己的账号状态");
         }
-        User target = userService.requireById(targetId);
+        User target = userService.requireForUpdate(targetId);
         if (target.getRole() == UserRole.ADMIN) {
             throw new BizException(HttpStatus.FORBIDDEN, "不能修改管理员账号状态");
         }

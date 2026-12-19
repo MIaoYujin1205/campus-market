@@ -9,7 +9,7 @@ import com.campusmarket.domain.User;
 public interface UserMapper extends BaseMapper<User> {
 
     /**
-     * 信用分调整需要读取当前分数后再写回，因此先锁住用户行，避免并发评价/举报处理互相覆盖。
+     * 资料、封禁、校园认证与信用分写入共用用户行锁，必须在事务内调用。
      */
     @Select("SELECT * FROM users WHERE id = #{id} FOR UPDATE")
     User selectByIdForUpdate(@Param("id") Long id);
