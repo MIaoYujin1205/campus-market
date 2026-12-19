@@ -1,11 +1,14 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 import { useAuthStore } from '@/stores/auth'
+import AdminDashboardView from '@/views/AdminDashboardView.vue'
 import AdminOrdersView from '@/views/AdminOrdersView.vue'
 import AdminItemsView from '@/views/AdminItemsView.vue'
 import AdminPointsView from '@/views/AdminPointsView.vue'
+import AdminReportsView from '@/views/AdminReportsView.vue'
 import AdminUsersView from '@/views/AdminUsersView.vue'
 import CampusVerifyView from '@/views/CampusVerifyView.vue'
+import CreditView from '@/views/CreditView.vue'
 import HomeView from '@/views/HomeView.vue'
 import ItemDetailView from '@/views/ItemDetailView.vue'
 import ItemEditView from '@/views/ItemEditView.vue'
@@ -13,10 +16,13 @@ import ItemListView from '@/views/ItemListView.vue'
 import LoginView from '@/views/LoginView.vue'
 import MyItemsView from '@/views/MyItemsView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
+import NotificationsView from '@/views/NotificationsView.vue'
 import OrdersView from '@/views/OrdersView.vue'
 import PointsView from '@/views/PointsView.vue'
 import ProfileView from '@/views/ProfileView.vue'
 import RegisterView from '@/views/RegisterView.vue'
+import ReportCreateView from '@/views/ReportCreateView.vue'
+import UserPublicView from '@/views/UserPublicView.vue'
 
 const routes = [
   {
@@ -80,6 +86,30 @@ const routes = [
     meta: { title: '我的订单', requiresAuth: true },
   },
   {
+    path: '/notifications',
+    name: 'notifications',
+    component: NotificationsView,
+    meta: { title: '消息通知', requiresAuth: true },
+  },
+  {
+    path: '/credit',
+    name: 'credit',
+    component: CreditView,
+    meta: { title: '信用记录', requiresAuth: true },
+  },
+  {
+    path: '/users/:id',
+    name: 'user-public',
+    component: UserPublicView,
+    meta: { title: '用户主页' },
+  },
+  {
+    path: '/reports/new',
+    name: 'report-new',
+    component: ReportCreateView,
+    meta: { title: '提交举报', requiresAuth: true },
+  },
+  {
     path: '/profile',
     name: 'profile',
     component: ProfileView,
@@ -90,6 +120,18 @@ const routes = [
     name: 'campus-verify',
     component: CampusVerifyView,
     meta: { title: '校园认证', requiresAuth: true },
+  },
+  {
+    path: '/admin',
+    name: 'admin-dashboard',
+    component: AdminDashboardView,
+    meta: { title: '管理后台', requiresAuth: true, requiresAdmin: true },
+  },
+  {
+    path: '/admin/reports',
+    name: 'admin-reports',
+    component: AdminReportsView,
+    meta: { title: '举报处理', requiresAuth: true, requiresAdmin: true },
   },
   {
     path: '/admin/users',

@@ -84,6 +84,8 @@ public class SecurityConfig {
                                 "/actuator/health"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/*").permitAll()
+                        // 评价列表是公开资料；必须放在 /api/** 的统一登录规则之前。
+                        .requestMatchers(HttpMethod.GET, "/api/v1/users/*/reviews").permitAll()
                         // 我的商品必须先匹配“需要登录”，否则会被下面公开的 /api/v1/items/* 覆盖。
                         .requestMatchers(HttpMethod.GET, "/api/v1/items/mine").authenticated()
                         .requestMatchers(HttpMethod.GET,

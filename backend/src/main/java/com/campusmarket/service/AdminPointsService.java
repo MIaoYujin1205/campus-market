@@ -15,6 +15,7 @@ import com.campusmarket.common.BizException;
 import com.campusmarket.common.PageResult;
 import com.campusmarket.config.AppProperties;
 import com.campusmarket.domain.AdminAuditLog;
+import com.campusmarket.domain.NotificationType;
 import com.campusmarket.domain.PointsBucket;
 import com.campusmarket.domain.PointsOwnerType;
 import com.campusmarket.domain.PointsRequestStatus;
@@ -44,6 +45,7 @@ public class AdminPointsService {
     private final PointsService pointsService;
     private final AdminAuditLogMapper auditLogMapper;
     private final AppProperties appProperties;
+    private final NotificationService notificationService;
 
     public AdminPointsService(
             RechargeRequestMapper rechargeRequestMapper,
@@ -52,7 +54,8 @@ public class AdminPointsService {
             PointsLedgerService ledgerService,
             PointsService pointsService,
             AdminAuditLogMapper auditLogMapper,
-            AppProperties appProperties
+            AppProperties appProperties,
+            NotificationService notificationService
     ) {
         this.rechargeRequestMapper = rechargeRequestMapper;
         this.withdrawRequestMapper = withdrawRequestMapper;
@@ -61,6 +64,7 @@ public class AdminPointsService {
         this.pointsService = pointsService;
         this.auditLogMapper = auditLogMapper;
         this.appProperties = appProperties;
+        this.notificationService = notificationService;
     }
 
     public PageResult<PointsRequestView> listRecharges(
@@ -138,6 +142,13 @@ public class AdminPointsService {
         finishRecharge(recharge, adminId, approved, reason);
         writeAudit(adminId, "RECHARGE_REVIEW", "RECHARGE_REQUEST", recharge.getId(),
                 approved ? "APPROVE" : "REJECT: " + reason);
+        notificationService.send(recharge.getUserId(),
+                approved ? NotificationType.RECHARGE_APPROVED : NotificationType.RECHARGE_REJECTED,
+                approved ? "模拟充值申请已通过" : "模拟充值申请被驳回",
+                approved
+                        ? "你申请的模拟充值 " + recharge.getAmount() + " 积分已到账（演示用途，不产生真实扣款）。"
+                        : "你申请的模拟充值 " + recharge.getAmount() + " 积分被驳回，原因：" + reason,
+                "/points");
         return pointsService.toRechargeView(recharge);
     }
 
@@ -188,6 +199,13 @@ public class AdminPointsService {
         finishWithdrawal(withdrawal, adminId, approved, reason);
         writeAudit(adminId, "WITHDRAW_REVIEW", "WITHDRAW_REQUEST", withdrawal.getId(),
                 approved ? "APPROVE" : "REJECT: " + reason);
+        notificationService.send(withdrawal.getUserId(),
+                approved ? NotificationType.WITHDRAW_APPROVED : NotificationType.WITHDRAW_REJECTED,
+                approved ? "模拟提现申请已通过" : "模拟提现申请被驳回",
+                approved
+                        ? "你申请的 " + withdrawal.getAmount() + " 积分模拟提现已通过审核（演示用途，不产生真实打款）。"
+                        : "你申请的 " + withdrawal.getAmount() + " 积分模拟提现被驳回，原因：" + reason,
+                "/points");
         return pointsService.toWithdrawView(withdrawal);
     }
 

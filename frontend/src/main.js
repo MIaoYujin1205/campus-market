@@ -11,6 +11,7 @@ import './styles/main.css'
 import './styles/stage2.css'
 import './styles/stage3.css'
 import './styles/stage4.css'
+import './styles/stage5.css'
 
 const app = createApp(App)
 const pinia = createPinia()

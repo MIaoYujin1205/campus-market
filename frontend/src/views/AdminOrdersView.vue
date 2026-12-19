@@ -248,6 +248,8 @@ onMounted(loadOrders)
         </p>
       </div>
       <div class="inline-actions page-head-actions">
+        <el-button type="primary" plain @click="router.push('/admin')">总览</el-button>
+        <el-button plain @click="router.push('/admin/reports')">举报处理</el-button>
         <el-button plain @click="router.push('/admin/users')">用户管理</el-button>
         <el-button plain @click="router.push('/admin/items')">商品审核</el-button>
         <el-button plain @click="router.push('/admin/points')">积分审核</el-button>

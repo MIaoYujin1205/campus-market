@@ -70,6 +70,8 @@ public final class OrderDtos {
             LocalDateTime cancelledAt,
             LocalDateTime refundedAt,
             LocalDateTime updatedAt,
-            List<OrderLogView> logs) {
+            List<OrderLogView> logs,
+            boolean buyerReviewed,
+            boolean sellerReviewed) {
     }
 }

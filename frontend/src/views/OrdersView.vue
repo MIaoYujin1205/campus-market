@@ -38,6 +38,14 @@ const refundDialog = reactive({
   submitting: false,
 })
 
+const reviewDialog = reactive({
+  visible: false,
+  order: null,
+  rating: 0,
+  content: '',
+  submitting: false,
+})
+
 const statusOptions = [
   { value: '', label: '全部状态' },
   { value: 'CREATED', label: '待支付' },
@@ -65,6 +73,7 @@ const refundPlaceholder = computed(() =>
     ? '请说明退款原因，例如商品与描述不符、无法完成交付等（1–300 字）'
     : '请说明驳回原因，例如商品实际成色与描述一致、可继续交付等（1–300 字）',
 )
+const reviewTargetLabel = computed(() => (role.value === 'buyer' ? '卖家' : '买家'))
 
 function handleAuthError(error) {
   if (error?.status === 401) {
@@ -350,6 +359,51 @@ async function submitRefundDialog() {
   }
 }
 
+function hasReviewed(order) {
+  return role.value === 'buyer' ? Boolean(order.buyerReviewed) : Boolean(order.sellerReviewed)
+}
+
+function openReviewDialog(order) {
+  reviewDialog.order = order
+  reviewDialog.rating = 0
+  reviewDialog.content = ''
+  reviewDialog.visible = true
+}
+
+async function submitReviewDialog() {
+  if (reviewDialog.submitting || !reviewDialog.order) {
+    return
+  }
+  if (!reviewDialog.rating) {
+    ElMessage.warning('请选择评分')
+    return
+  }
+  const content = reviewDialog.content.trim()
+  if (content.length > 300) {
+    ElMessage.warning('评价内容不能超过 300 个字符')
+    return
+  }
+  reviewDialog.submitting = true
+  const order = reviewDialog.order
+  try {
+    await fetchCsrf()
+    await http.post(`/orders/${order.id}/review`, {
+      rating: reviewDialog.rating,
+      content,
+    })
+    ElMessage.success('评价已提交，信用分与通知已同步更新')
+    reviewDialog.visible = false
+    await loadOrders()
+  } catch (error) {
+    actionError(error, '评价提交失败，请稍后再试')
+    if (error?.status === 404 || error?.status === 409) {
+      reviewDialog.visible = false
+    }
+  } finally {
+    reviewDialog.submitting = false
+  }
+}
+
 function contactText(contact) {
   if (!contact) {
     return ''
@@ -373,7 +427,7 @@ function statusHint(order) {
       case 'REFUNDING':
         return '退款申请等待卖家或管理员处理；处理期间托管积分暂不结算。'
       case 'COMPLETED':
-        return '订单已完成，托管积分已结算给卖家。'
+        return '订单已完成，托管积分已结算给卖家。可以评价本次交易。'
       case 'REFUNDED':
         return '退款已完成，托管积分已退回您的可用余额。'
       case 'CANCELLED':
@@ -392,7 +446,7 @@ function statusHint(order) {
     case 'REFUNDING':
       return '买家申请退款，请同意或驳回并填写原因。'
     case 'COMPLETED':
-      return '订单已完成，托管积分已结算至您的可用余额。'
+      return '订单已完成，托管积分已结算至您的可用余额。可以评价本次交易。'
     case 'REFUNDED':
       return '退款已完成，订单结束，商品已恢复在售。'
     case 'CANCELLED':
@@ -439,7 +493,7 @@ onMounted(() => loadOrders({ focus: Boolean(focusedOrderId.value) }))
       <strong>演示用途：</strong>
       订单中的“支付”“退款”只变更模拟积分账户。平台托管是指模拟积分转入平台
       ESCROW 账户；订单取消或全额退款时会退回，其他情况不会变成真实资金。
-      评价、举报与通知客服尚未开放。
+      已完成订单的买卖双方可相互评价一次；评价会影响演示信用分，并发送站内通知。
     </div>
 
     <div class="card order-toolbar">
@@ -544,8 +598,12 @@ onMounted(() => loadOrders({ focus: Boolean(focusedOrderId.value) }))
             <div class="order-main-info">
               <h2 class="order-title">{{ order.itemTitle }}</h2>
               <div class="order-parties">
-                <span>卖家：{{ order.sellerNickname }}</span>
-                <span>买家：{{ order.buyerNickname }}</span>
+                <span>
+                  卖家：<router-link :to="`/users/${order.sellerId}`">{{ order.sellerNickname }}</router-link>
+                </span>
+                <span>
+                  买家：<router-link :to="`/users/${order.buyerId}`">{{ order.buyerNickname }}</router-link>
+                </span>
               </div>
               <p class="order-hint">{{ statusHint(order) }}</p>
               <div
@@ -655,6 +713,21 @@ onMounted(() => loadOrders({ focus: Boolean(focusedOrderId.value) }))
             <span v-else-if="order.status === 'REFUNDING'" class="muted-text">
               等待卖家或管理员处理退款申请。
             </span>
+            <template v-if="order.status === 'COMPLETED'">
+              <el-button
+                v-if="!hasReviewed(order)"
+                type="primary"
+                plain
+                :disabled="Boolean(actingKey)"
+                @click="openReviewDialog(order)"
+              >
+                评价卖家
+              </el-button>
+              <span v-else class="muted-text order-reviewed-text">已评价卖家</span>
+              <router-link class="order-review-link" :to="`/users/${order.sellerId}`">
+                查看卖家主页
+              </router-link>
+            </template>
           </div>
           <div v-else class="inline-actions order-actions">
             <template v-if="order.status === 'PAID'">
@@ -687,6 +760,21 @@ onMounted(() => loadOrders({ focus: Boolean(focusedOrderId.value) }))
             <span v-else-if="order.status === 'CREATED'" class="muted-text">
               等待买家支付；超时未支付会自动取消。
             </span>
+            <template v-if="order.status === 'COMPLETED'">
+              <el-button
+                v-if="!hasReviewed(order)"
+                type="primary"
+                plain
+                :disabled="Boolean(actingKey)"
+                @click="openReviewDialog(order)"
+              >
+                评价买家
+              </el-button>
+              <span v-else class="muted-text order-reviewed-text">已评价买家</span>
+              <router-link class="order-review-link" :to="`/users/${order.buyerId}`">
+                查看买家主页
+              </router-link>
+            </template>
           </div>
         </article>
       </div>
@@ -734,6 +822,57 @@ onMounted(() => loadOrders({ focus: Boolean(focusedOrderId.value) }))
             @click="submitRefundDialog"
           >
             {{ refundSubmitText }}
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
+
+    <el-dialog
+      v-model="reviewDialog.visible"
+      :title="`评价${reviewTargetLabel}`"
+      width="500px"
+      append-to-body
+      :close-on-click-modal="false"
+    >
+      <template v-if="reviewDialog.order">
+        <p class="order-dialog-tip">
+          本次评价提交给“{{ reviewDialog.order.itemTitle }}”订单的{{ reviewTargetLabel }}。
+          每笔已完成订单每人只能评价一次，提交后不能修改。
+          4–5 星使对方信用分 +1，3 星不变，1–2 星 −2；这只是演示规则。
+        </p>
+        <el-form label-position="top">
+          <el-form-item label="评分" required>
+            <el-rate
+              v-model="reviewDialog.rating"
+              :disabled="reviewDialog.submitting"
+              show-text
+              :texts="['非常差', '较差', '一般', '满意', '非常满意']"
+            />
+          </el-form-item>
+          <el-form-item label="文字评价（选填）">
+            <el-input
+              v-model="reviewDialog.content"
+              type="textarea"
+              :rows="4"
+              maxlength="300"
+              show-word-limit
+              :disabled="reviewDialog.submitting"
+              placeholder="可以描述商品成色、交付体验等，最多 300 个字符"
+            />
+          </el-form-item>
+        </el-form>
+      </template>
+      <template #footer>
+        <div class="inline-actions reject-dialog-actions">
+          <el-button :disabled="reviewDialog.submitting" @click="reviewDialog.visible = false">
+            取消
+          </el-button>
+          <el-button
+            type="primary"
+            :loading="reviewDialog.submitting"
+            @click="submitReviewDialog"
+          >
+            提交评价
           </el-button>
         </div>
       </template>

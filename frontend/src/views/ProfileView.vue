@@ -203,7 +203,7 @@ onMounted(async () => {
 
         <div class="profile-credit">
           信用分 <strong>{{ me.creditScore ?? 100 }}</strong>
-          <span class="muted-text">初始 100，后续用于信用分与举报风控特色功能</span>
+          <span class="muted-text">演示规则：4–5 星 +1、3 星不变、1–2 星 −2，举报成立 −5</span>
         </div>
 
         <div class="profile-meta">
@@ -230,12 +230,29 @@ onMounted(async () => {
         </div>
 
         <div class="profile-actions">
+          <el-button plain @click="router.push('/credit')">查看我的信用记录</el-button>
+          <el-button plain @click="router.push(`/users/${me.id}`)">查看我的公开主页</el-button>
           <el-button
             v-if="me.campusStatus !== 'VERIFIED'"
             type="primary"
             @click="router.push('/campus-verify')"
           >
             去完成模拟校园认证
+          </el-button>
+          <el-button
+            v-if="auth.isAdmin"
+            type="primary"
+            plain
+            @click="router.push('/admin')"
+          >
+            进入管理后台总览
+          </el-button>
+          <el-button
+            v-if="auth.isAdmin"
+            plain
+            @click="router.push('/admin/reports')"
+          >
+            进入举报处理后台
           </el-button>
           <el-button
             v-if="auth.isAdmin"

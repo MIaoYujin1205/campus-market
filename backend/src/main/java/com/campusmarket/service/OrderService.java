@@ -20,6 +20,7 @@ import com.campusmarket.domain.FileAsset;
 import com.campusmarket.domain.Item;
 import com.campusmarket.domain.ItemImage;
 import com.campusmarket.domain.ItemStatus;
+import com.campusmarket.domain.NotificationType;
 import com.campusmarket.domain.Order;
 import com.campusmarket.domain.OrderStatus;
 import com.campusmarket.domain.OrderStatusLog;
@@ -27,6 +28,7 @@ import com.campusmarket.domain.PointsBucket;
 import com.campusmarket.domain.PointsOwnerType;
 import com.campusmarket.domain.PointsTransactionType;
 import com.campusmarket.domain.ReviewDecision;
+import com.campusmarket.domain.Review;
 import com.campusmarket.domain.User;
 import com.campusmarket.domain.UserStatus;
 import com.campusmarket.dto.OrderDtos.ContactView;
@@ -41,6 +43,7 @@ import com.campusmarket.mapper.ItemImageMapper;
 import com.campusmarket.mapper.ItemMapper;
 import com.campusmarket.mapper.OrderMapper;
 import com.campusmarket.mapper.OrderStatusLogMapper;
+import com.campusmarket.mapper.ReviewMapper;
 import com.campusmarket.mapper.UserMapper;
 import com.campusmarket.service.PointsLedgerService.Posting;
 
@@ -67,15 +70,19 @@ public class OrderService {
     private final UserMapper userMapper;
     private final PointsLedgerService pointsLedgerService;
     private final AdminAuditLogMapper adminAuditLogMapper;
+    private final ReviewMapper reviewMapper;
+    private final NotificationService notificationService;
 
     public OrderService(OrderMapper orderMapper,
                         OrderStatusLogMapper orderStatusLogMapper,
                         ItemMapper itemMapper,
                         ItemImageMapper itemImageMapper,
                         FileAssetMapper fileAssetMapper,
-                        UserMapper userMapper,
-                        PointsLedgerService pointsLedgerService,
-                        AdminAuditLogMapper adminAuditLogMapper) {
+                         UserMapper userMapper,
+                         PointsLedgerService pointsLedgerService,
+                         AdminAuditLogMapper adminAuditLogMapper,
+                         ReviewMapper reviewMapper,
+                         NotificationService notificationService) {
         this.orderMapper = orderMapper;
         this.orderStatusLogMapper = orderStatusLogMapper;
         this.itemMapper = itemMapper;
@@ -84,6 +91,8 @@ public class OrderService {
         this.userMapper = userMapper;
         this.pointsLedgerService = pointsLedgerService;
         this.adminAuditLogMapper = adminAuditLogMapper;
+        this.reviewMapper = reviewMapper;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -151,6 +160,10 @@ public class OrderService {
         orderMapper.updateById(order);
         addLog(order.getId(), OrderStatus.CREATED, OrderStatus.PAID, buyerId, "PAY",
                 "买家支付模拟积分，积分进入平台托管", now);
+        notificationService.send(order.getSellerId(), NotificationType.ORDER_PAID,
+                "买家已支付订单",
+                "订单 " + order.getOrderNo() + " 已支付，模拟积分 " + amount + " 已进入平台托管，请及时交付。",
+                "/orders?role=seller&id=" + order.getId());
         return toView(order, buyerId);
     }
 
@@ -179,6 +192,10 @@ public class OrderService {
         orderMapper.updateById(order);
         addLog(order.getId(), OrderStatus.PAID, OrderStatus.DELIVERED, sellerId, "DELIVER",
                 "卖家标记已交付", now);
+        notificationService.send(order.getBuyerId(), NotificationType.ORDER_DELIVERED,
+                "卖家已标记交付",
+                "订单 " + order.getOrderNo() + " 已标记为已交付，请核对物品后确认收货。",
+                "/orders?id=" + order.getId());
         return toView(order, sellerId);
     }
 
@@ -215,6 +232,10 @@ public class OrderService {
         order.setRefundReviewNote(null);
         order.setUpdatedAt(now);
         addLog(order.getId(), from, OrderStatus.REFUNDING, buyerId, "REFUND_REQUEST", reason, now);
+        notificationService.send(order.getSellerId(), NotificationType.ORDER_REFUND_REQUESTED,
+                "买家申请退款",
+                "订单 " + order.getOrderNo() + " 有新的退款申请，请及时审核。原因：" + reason,
+                "/orders?role=seller&id=" + order.getId());
         return toView(order, buyerId);
     }
 
@@ -384,6 +405,14 @@ public class OrderService {
             audit.setCreatedAt(now);
             adminAuditLogMapper.insert(audit);
         }
+        String reviewerLabel = admin ? "管理员" : "卖家";
+        notificationService.send(order.getBuyerId(),
+                approved ? NotificationType.ORDER_REFUND_APPROVED : NotificationType.ORDER_REFUND_REJECTED,
+                approved ? "退款申请已通过" : "退款申请被驳回",
+                approved
+                        ? reviewerLabel + "已同意订单 " + order.getOrderNo() + " 的退款申请，托管积分已退回你的可用余额。"
+                        : reviewerLabel + "已驳回订单 " + order.getOrderNo() + " 的退款申请。原因：" + rawReason,
+                "/orders?id=" + order.getId());
         return toView(order, actorId);
     }
 
@@ -403,6 +432,11 @@ public class OrderService {
         orderMapper.updateById(order);
         lockAndMarkItemSold(order.getItemId(), now);
         addLog(order.getId(), OrderStatus.DELIVERED, OrderStatus.COMPLETED, operatorId, action, note, now);
+        String completedContent = "订单 " + order.getOrderNo() + " 已完成，模拟积分 " + amount + " 已结算给卖家。";
+        notificationService.send(order.getBuyerId(), NotificationType.ORDER_COMPLETED,
+                "订单已完成", completedContent, "/orders?id=" + order.getId());
+        notificationService.send(order.getSellerId(), NotificationType.ORDER_COMPLETED,
+                "订单已完成", completedContent, "/orders?role=seller&id=" + order.getId());
     }
 
     private void cancelOrder(Order order, Long operatorId, String action, String note, String cancelReason,
@@ -420,6 +454,12 @@ public class OrderService {
             itemMapper.updateById(item);
         }
         addLog(order.getId(), from, OrderStatus.CANCELLED, operatorId, action, note, now);
+        if (operatorId == null) {
+            notificationService.send(order.getBuyerId(), NotificationType.ORDER_AUTO_CANCEL,
+                    "订单已超时取消",
+                    "订单 " + order.getOrderNo() + " 超时未支付，已自动取消，商品已恢复在售。",
+                    "/orders?id=" + order.getId());
+        }
     }
 
     private void lockAndMarkItemSold(Long itemId, LocalDateTime now) {
@@ -512,6 +552,12 @@ public class OrderService {
                         log.getOperatorId(), log.getAction(), log.getNote(), log.getCreatedAt()))
                 .toList();
 
+        boolean buyerReviewed = reviewMapper.selectCount(Wrappers.<Review>lambdaQuery()
+                .eq(Review::getOrderId, order.getId())
+                .eq(Review::getReviewerId, order.getBuyerId())) > 0;
+        boolean sellerReviewed = reviewMapper.selectCount(Wrappers.<Review>lambdaQuery()
+                .eq(Review::getOrderId, order.getId())
+                .eq(Review::getReviewerId, order.getSellerId())) > 0;
         return new OrderView(order.getId(), order.getOrderNo(), order.getItemId(),
                 item == null ? null : item.getTitle(), coverUrl,
                 order.getBuyerId(), buyer == null ? null : buyer.getNickname(),
@@ -519,7 +565,8 @@ public class OrderService {
                 order.getAmount(), order.getStatus(), order.getCancelReason(), order.getRefundReason(),
                 order.getRefundReviewNote(), buyerContact, sellerContact,
                 order.getCreatedAt(), order.getPaidAt(), order.getDeliveredAt(), order.getCompletedAt(),
-                order.getCancelledAt(), order.getRefundedAt(), order.getUpdatedAt(), logViews);
+                order.getCancelledAt(), order.getRefundedAt(), order.getUpdatedAt(), logViews,
+                buyerReviewed, sellerReviewed);
     }
 
     private ContactView contactOf(User user) {

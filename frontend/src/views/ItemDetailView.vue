@@ -265,6 +265,15 @@ watch(
         >
           订单管理
         </el-button>
+        <el-button
+          v-if="auth.isLoggedIn && !isOwner"
+          type="warning"
+          plain
+          size="small"
+          @click="router.push({ path: '/reports/new', query: { targetType: 'ITEM', targetId: item?.id } })"
+        >
+          举报商品
+        </el-button>
       </div>
     </div>
 
@@ -512,6 +521,17 @@ watch(
               <dd>{{ item.seller?.creditScore ?? 100 }}</dd>
             </div>
           </dl>
+
+          <div v-if="item.seller?.id" class="inline-actions item-seller-actions">
+            <el-button
+              type="primary"
+              plain
+              size="small"
+              @click="router.push(`/users/${item.seller.id}`)"
+            >
+              查看卖家主页与评价
+            </el-button>
+          </div>
 
           <p class="seller-privacy">
             卖家联系方式不会在商品详情页公开。只有在订单支付成功后，

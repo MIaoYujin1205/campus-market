@@ -1,0 +1,20 @@
+package com.campusmarket.domain;
+
+/**
+ * 站内通知类型。通知只是演示系统的提示，不接入短信或邮件通道。
+ */
+public enum NotificationType {
+    ORDER_PAID,
+    ORDER_DELIVERED,
+    ORDER_COMPLETED,
+    ORDER_REFUND_REQUESTED,
+    ORDER_REFUND_APPROVED,
+    ORDER_REFUND_REJECTED,
+    ORDER_AUTO_CANCEL,
+    RECHARGE_APPROVED,
+    RECHARGE_REJECTED,
+    WITHDRAW_APPROVED,
+    WITHDRAW_REJECTED,
+    REPORT_HANDLED,
+    REVIEW_RECEIVED
+}

@@ -1,11 +1,27 @@
 <script setup>
-import { useRouter } from 'vue-router'
+import { watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 
 import { useAuthStore } from '@/stores/auth'
+import { useNotificationStore } from '@/stores/notifications'
 
 const auth = useAuthStore()
+const notifications = useNotificationStore()
 const router = useRouter()
+const route = useRoute()
+
+watch(
+  () => [auth.isLoggedIn, route.fullPath],
+  ([loggedIn]) => {
+    if (loggedIn) {
+      notifications.refreshUnreadCount()
+    } else {
+      notifications.reset()
+    }
+  },
+  { immediate: true },
+)
 
 async function handleLogout() {
   try {
@@ -23,7 +39,7 @@ async function handleLogout() {
   <div class="app-shell">
     <div class="demo-topbar">
       <span class="demo-topbar-dot"></span>
-      演示项目：不接入真实支付、不处理真实资金；所有积分均为模拟积分，不可提现。
+      演示项目：不接入真实支付、不处理真实资金；所有积分均为模拟积分，不可兑换真实货币。
     </div>
 
     <header class="site-header">
@@ -44,11 +60,25 @@ async function handleLogout() {
         <router-link v-if="auth.isLoggedIn" to="/points">积分账户</router-link>
         <router-link v-if="auth.isLoggedIn" to="/profile">个人中心</router-link>
         <router-link v-if="auth.isLoggedIn" to="/campus-verify">校园认证</router-link>
-        <router-link v-if="auth.isAdmin" to="/admin/users">管理后台</router-link>
+        <router-link v-if="auth.isAdmin" to="/admin">管理后台</router-link>
       </nav>
 
       <div class="account-area">
         <template v-if="auth.isLoggedIn">
+          <router-link
+            class="header-notify"
+            to="/notifications"
+            aria-label="查看消息通知"
+            title="消息通知"
+          >
+            <span>通知</span>
+            <span
+              v-if="notifications.unreadCount > 0"
+              class="header-notify-badge"
+            >
+              {{ notifications.unreadCount > 99 ? '99+' : notifications.unreadCount }}
+            </span>
+          </router-link>
           <span class="hello-user">你好，{{ auth.user.nickname }}</span>
           <el-tag size="small" :type="auth.isAdmin ? 'danger' : 'success'" effect="plain">
             {{ auth.isAdmin ? '管理员' : '同学' }}
