@@ -1,0 +1,26 @@
+services:
+  campus-market:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: campus-market:local
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: deploy
+      APP_DATA_DIR: /data
+      APP_UPLOAD_DIR: /data/uploads
+      # http://localhost only: do not copy this false value to a public deployment.
+      APP_COOKIE_SECURE: "false"
+      APP_DEMO_MODE: "true"
+      APP_SEED_DEMO_DATA: "true"
+      # Local compose-only placeholders, not production secrets.
+      APP_STUDENT_ID_PEPPER: "local-compose-student-pepper-change-me"
+      APP_VERIFICATION_CODE_PEPPER: "local-compose-code-pepper-change-me"
+    volumes:
+      - campus-data:/data
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+volumes:
+  campus-data:

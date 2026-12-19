@@ -1,0 +1,38 @@
+# Stage 7 demo deployment profile: one container + one persistent volume.
+# Do not use this profile for real-money or production personal data.
+spring:
+  datasource:
+    url: "jdbc:h2:file:${APP_DATA_DIR:/data}/campusmarket;MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_ON_EXIT=FALSE"
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+server:
+  # Railway injects PORT and expects the app to listen on it.
+  port: ${PORT:8080}
+  shutdown: graceful
+  # Railway/Render terminate HTTPS; trust only the platform's forwarded headers.
+  forward-headers-strategy: native
+  servlet:
+    session:
+      cookie:
+        secure: ${APP_COOKIE_SECURE:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  demo-mode: ${APP_DEMO_MODE:true}
+  seed-demo-data: ${APP_SEED_DEMO_DATA:false}
+  storage:
+    upload-dir: ${APP_UPLOAD_DIR:/data/uploads}
+  security:
+    cookie-secure: ${APP_COOKIE_SECURE:true}
