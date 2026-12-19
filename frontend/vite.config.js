@@ -29,4 +29,9 @@ export default defineConfig({
     outDir: '../backend/src/main/resources/static',
     emptyOutDir: true,
   },
+  test: {
+    // 当前测试覆盖纯函数和 Pinia store，不需要浏览器 DOM。
+    environment: 'node',
+    include: ['src/**/*.test.js'],
+  },
 })

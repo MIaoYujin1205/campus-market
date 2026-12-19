@@ -1,166 +1,145 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 import { useAuthStore } from '@/stores/auth'
-import AdminDashboardView from '@/views/AdminDashboardView.vue'
-import AdminOrdersView from '@/views/AdminOrdersView.vue'
-import AdminItemsView from '@/views/AdminItemsView.vue'
-import AdminPointsView from '@/views/AdminPointsView.vue'
-import AdminReportsView from '@/views/AdminReportsView.vue'
-import AdminUsersView from '@/views/AdminUsersView.vue'
-import CampusVerifyView from '@/views/CampusVerifyView.vue'
-import CreditView from '@/views/CreditView.vue'
-import HomeView from '@/views/HomeView.vue'
-import ItemDetailView from '@/views/ItemDetailView.vue'
-import ItemEditView from '@/views/ItemEditView.vue'
-import ItemListView from '@/views/ItemListView.vue'
-import LoginView from '@/views/LoginView.vue'
-import MyItemsView from '@/views/MyItemsView.vue'
-import NotFoundView from '@/views/NotFoundView.vue'
-import NotificationsView from '@/views/NotificationsView.vue'
-import OrdersView from '@/views/OrdersView.vue'
-import PointsView from '@/views/PointsView.vue'
-import ProfileView from '@/views/ProfileView.vue'
-import RegisterView from '@/views/RegisterView.vue'
-import ReportCreateView from '@/views/ReportCreateView.vue'
-import UserPublicView from '@/views/UserPublicView.vue'
+import { resolveNavigation } from '@/utils/access'
 
 const routes = [
   {
     path: '/',
     name: 'home',
-    component: HomeView,
+    component: () => import('@/views/HomeView.vue'),
     meta: { title: '首页' },
   },
   {
     path: '/login',
     name: 'login',
-    component: LoginView,
+    component: () => import('@/views/LoginView.vue'),
     meta: { title: '登录', guestOnly: true },
   },
   {
     path: '/register',
     name: 'register',
-    component: RegisterView,
+    component: () => import('@/views/RegisterView.vue'),
     meta: { title: '注册', guestOnly: true },
   },
   {
     path: '/items',
     name: 'item-list',
-    component: ItemListView,
+    component: () => import('@/views/ItemListView.vue'),
     meta: { title: '商品广场' },
   },
   {
     path: '/items/new',
     name: 'item-new',
-    component: ItemEditView,
+    component: () => import('@/views/ItemEditView.vue'),
     meta: { title: '发布商品', requiresAuth: true },
   },
   {
     path: '/items/:id/edit',
     name: 'item-edit',
-    component: ItemEditView,
+    component: () => import('@/views/ItemEditView.vue'),
     meta: { title: '编辑商品', requiresAuth: true },
   },
   {
     path: '/items/:id',
     name: 'item-detail',
-    component: ItemDetailView,
+    component: () => import('@/views/ItemDetailView.vue'),
     meta: { title: '商品详情' },
   },
   {
     path: '/my-items',
     name: 'my-items',
-    component: MyItemsView,
+    component: () => import('@/views/MyItemsView.vue'),
     meta: { title: '我的商品', requiresAuth: true },
   },
   {
     path: '/points',
     name: 'points',
-    component: PointsView,
+    component: () => import('@/views/PointsView.vue'),
     meta: { title: '积分账户', requiresAuth: true },
   },
   {
     path: '/orders',
     name: 'orders',
-    component: OrdersView,
+    component: () => import('@/views/OrdersView.vue'),
     meta: { title: '我的订单', requiresAuth: true },
   },
   {
     path: '/notifications',
     name: 'notifications',
-    component: NotificationsView,
+    component: () => import('@/views/NotificationsView.vue'),
     meta: { title: '消息通知', requiresAuth: true },
   },
   {
     path: '/credit',
     name: 'credit',
-    component: CreditView,
+    component: () => import('@/views/CreditView.vue'),
     meta: { title: '信用记录', requiresAuth: true },
   },
   {
     path: '/users/:id',
     name: 'user-public',
-    component: UserPublicView,
+    component: () => import('@/views/UserPublicView.vue'),
     meta: { title: '用户主页' },
   },
   {
     path: '/reports/new',
     name: 'report-new',
-    component: ReportCreateView,
+    component: () => import('@/views/ReportCreateView.vue'),
     meta: { title: '提交举报', requiresAuth: true },
   },
   {
     path: '/profile',
     name: 'profile',
-    component: ProfileView,
+    component: () => import('@/views/ProfileView.vue'),
     meta: { title: '个人中心', requiresAuth: true },
   },
   {
     path: '/campus-verify',
     name: 'campus-verify',
-    component: CampusVerifyView,
+    component: () => import('@/views/CampusVerifyView.vue'),
     meta: { title: '校园认证', requiresAuth: true },
   },
   {
     path: '/admin',
     name: 'admin-dashboard',
-    component: AdminDashboardView,
+    component: () => import('@/views/AdminDashboardView.vue'),
     meta: { title: '管理后台', requiresAuth: true, requiresAdmin: true },
   },
   {
     path: '/admin/reports',
     name: 'admin-reports',
-    component: AdminReportsView,
+    component: () => import('@/views/AdminReportsView.vue'),
     meta: { title: '举报处理', requiresAuth: true, requiresAdmin: true },
   },
   {
     path: '/admin/users',
     name: 'admin-users',
-    component: AdminUsersView,
+    component: () => import('@/views/AdminUsersView.vue'),
     meta: { title: '用户管理', requiresAuth: true, requiresAdmin: true },
   },
   {
     path: '/admin/items',
     name: 'admin-items',
-    component: AdminItemsView,
+    component: () => import('@/views/AdminItemsView.vue'),
     meta: { title: '商品审核', requiresAuth: true, requiresAdmin: true },
   },
   {
     path: '/admin/points',
     name: 'admin-points',
-    component: AdminPointsView,
+    component: () => import('@/views/AdminPointsView.vue'),
     meta: { title: '积分审核', requiresAuth: true, requiresAdmin: true },
   },
   {
     path: '/admin/orders',
     name: 'admin-orders',
-    component: AdminOrdersView,
+    component: () => import('@/views/AdminOrdersView.vue'),
     meta: { title: '订单管理', requiresAuth: true, requiresAdmin: true },
   },
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
-    component: NotFoundView,
+    component: () => import('@/views/NotFoundView.vue'),
     meta: { title: '页面不存在' },
   },
 ]
@@ -180,16 +159,7 @@ router.beforeEach(async (to) => {
     await auth.bootstrap()
   }
 
-  if (to.meta.requiresAuth && !auth.isLoggedIn) {
-    return { name: 'login', query: { redirect: to.fullPath } }
-  }
-  if (to.meta.requiresAdmin && !auth.isAdmin) {
-    return { name: 'home' }
-  }
-  if (to.meta.guestOnly && auth.isLoggedIn) {
-    return { name: 'home' }
-  }
-  return true
+  return resolveNavigation(to, auth)
 })
 
 router.afterEach((to) => {

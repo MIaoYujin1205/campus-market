@@ -1,19 +1,19 @@
 # 校园集市 · 校园二手物品交易平台
 
 > **一个以后端为重点、面向实习求职的全栈作品集项目**  
-> 当前进度：**阶段 5 / 8**（评价、举报、信用分、通知与管理统计）<br>
+> 当前进度：**阶段 6 / 8**（前端测试、路由懒加载、GitHub Actions CI 与文档收尾）<br>
 > 本次验证时间：2026-12-19
 
 > **演示声明：本项目仅用于学习和求职展示，不接入真实支付通道，不处理真实资金。**  
-> 当前已实现的“积分充值”“积分提现”、订单积分支付/托管、确认结算与退款审核，以及阶段五的评价、举报、通知与信用分规则，都是模拟/沙箱或本地演示流程，不会产生真实扣款、打款、真实信用记录或真实投诉处理；界面和文档会持续保留这一声明。
+> 当前已实现的“积分充值”“积分提现”、订单积分支付/托管、确认结算与退款审核，以及阶段五的评价、举报、通知与信用分规则，都是模拟/沙箱或本地演示流程，不会产生真实扣款、打款、真实信用记录或真实投诉处理；界面和文档会持续保留这一声明。阶段六只做前端工程化、测试与 CI，不改变业务数据和上述演示边界。
 
 ## 1. 项目简介与当前状态
 
 「校园集市」面向高校学生之间的二手物品交易场景，规划以**模拟积分**作为交易媒介，覆盖商品发布、订单、积分、评价、举报和管理后台。项目按 8 个阶段推进，每个阶段都交付可运行代码、测试与验收记录，而不是先堆出一个无法运行的“大而全”仓库。
 
-阶段一先解决交易平台最底层、也最能体现后端基本功的问题：**账号、登录态、接口防护、隐私边界、模拟校园认证和用户管理**。阶段二补上商品主线：**分类、带图片的商品发布、搜索与详情、上下架、编辑删除、管理员审核与我的商品**。阶段三再补上积分主线：**复式积分账户与流水、模拟充值申请与后台审核、模拟提现申请（先冻结，审核通过后结算或驳回解冻）以及管理员审核**。阶段四把这些主线接通为交易流程：**下单锁库存、模拟积分支付到平台托管、交付确认后结算、取消与退款审核、状态日志与超时维护**。阶段五补上信任与反馈闭环：**双向交易评价、演示信用分与流水、举报与管理员人工审核、站内通知和管理后台数据总览**。商品只有经过管理员审核才会上架；编辑后重新进入待审核；即使通过审核，卖家被冻结后商品也不会出现在公开结果里。
+阶段一先解决交易平台最底层、也最能体现后端基本功的问题：**账号、登录态、接口防护、隐私边界、模拟校园认证和用户管理**。阶段二补上商品主线：**分类、带图片的商品发布、搜索与详情、上下架、编辑删除、管理员审核与我的商品**。阶段三再补上积分主线：**复式积分账户与流水、模拟充值申请与后台审核、模拟提现申请（先冻结，审核通过后结算或驳回解冻）以及管理员审核**。阶段四把这些主线接通为交易流程：**下单锁库存、模拟积分支付到平台托管、交付确认后结算、取消与退款审核、状态日志与超时维护**。阶段五补上信任与反馈闭环：**双向交易评价、演示信用分与流水、举报与管理员人工审核、站内通知和管理后台数据总览**。阶段六是工程化收口：**前端单元测试、路由按需加载、GitHub Actions CI 与交付文档完善**，不改变业务数据模型。商品只有经过管理员审核才会上架；编辑后重新进入待审核；即使通过审核，卖家被冻结后商品也不会出现在公开结果里。
 
-当前仓库是**可运行的阶段一至阶段五版本**（进度 5 / 8），已打通从商品上架、下单、积分支付托管、交付确认、退款审核到评价、举报审核、站内通知与信用分记录的演示闭环；剩余阶段 6–8 是文档与 CI、免费部署以及简历/面试材料。商品详情页对在售商品显示“用 X 积分购买”入口；下单后买家可用积分进入平台 ESCROW 托管账户，买家确认收货或交付满 7 天自动确认后才结算给卖家。所有订单、积分与评价/举报数据都只改变本地演示数据库，不接入真实支付。
+当前仓库是**可运行的阶段一至阶段六版本**（进度 6 / 8），已打通从商品上架、下单、积分支付托管、交付确认、退款审核到评价、举报审核、站内通知与信用分记录的演示闭环，并补上前端单元测试、路由懒加载和 CI 配置；剩余阶段 7–8 是免费部署验证以及简历/面试材料。商品详情页对在售商品显示“用 X 积分购买”入口；下单后买家可用积分进入平台 ESCROW 托管账户，买家确认收货或交付满 7 天自动确认后才结算给卖家。所有订单、积分与评价/举报数据都只改变本地演示数据库，不接入真实支付。
 
 ### 阶段一已完成
 
@@ -71,13 +71,22 @@
 - **测试与验收**：新增 `StageFiveIntegrationTest` 6 个集成测试；当前全仓库 27 个后端测试全部通过；阶段五临时浏览器验收 91 项断言通过、页面错误 0、2 条预期匿名会话 401 console error 单独排除。
 - **演示说明**：评价、信用分、举报处理和通知均为本地演示流程，不代表真实征信、真实投诉处理或真实通知；详见 [docs/stage-5.md](docs/stage-5.md)。
 
+### 阶段六已完成
+
+- **前端单元测试**：引入 Vitest 5.1.2，新增 `labels.test.js`、`access.test.js`、`notifications.test.js` 三个测试文件共 14 个测试；覆盖标签回退与时间格式、路由访问决策和通知未读 store。`npm test` 全部通过。
+- **路由懒加载与权限抽离**：22 个页面视图改为 `() => import(...)` 路由级懒加载（23 条路由复用这 22 个视图），把 `beforeEach` 的登录/管理员/guestOnly 判断抽成纯函数 `resolveNavigation`，原行为不变；`access.test.js` 覆盖匿名、普通用户、管理员、带 query 的 redirect 等分支。
+- **构建结果**：`npm run build` 成功，生成 22 个业务页面异步 chunk（约 0.9–21.3 kB）；入口 JS 从阶段五约 1.29 MB 降到约 1.09 MB，但 Element Plus 仍整包引入，主 JS 仍触发 Vite >500 kB 警告（gzip 约 357 kB），如实保留为已知限制。
+- **CI**：新增 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：push / pull_request 到 main 以及手动触发的两个 job——后端 Java 21 用 Maven Wrapper 跑 `./mvnw -B test`，前端 Node 24 跑 `npm ci` → `npm test` → `npm run build`；后端测试失败时上传 Surefire 报告。workflow 已用本地 YAML 解析校验，但仓库没有 remote，未在 GitHub 实际运行。
+- **回归验证**：在全新 local H2 上启动拆包后的后端并用临时 Playwright 脚本做 25 项路由 smoke（公开页、登录表单、管理员总览/管理页、通知、信用记录、个人中心、校园认证、举报页、卖家路由），0 pageerror；4 条匿名会话探测 `/auth/me` 的 401 console 已单独归类。临时脚本未纳入仓库；27 个后端自动化测试保持通过。
+- **文档**：新增 [docs/stage-6.md](docs/stage-6.md)，记录 Vitest、路由拆包、CI 配置、验证命令与未在远端验证的限制。
+
 ### 之后会做什么
 
-完整 8 阶段路线图见 [路线图](#9-路线图)。简而言之：阶段 1–5 已完成；接下来是阶段 6 文档与 CI，阶段 7 免费部署，阶段 8 简历与面试材料。
+完整 8 阶段路线图见 [路线图](#9-路线图)。简而言之：阶段 1–6 已完成；接下来是阶段 7 免费部署，阶段 8 简历与面试材料。
 
-## 2. 功能截图（阶段五当前进度 + 阶段四 / 阶段三 / 阶段二）
+## 2. 功能截图（最近一次功能改版：阶段五）
 
-截图来自本地 `local` profile。页面顶部的演示声明、演示账号、管理后台的审计提示和“演示边界”说明都在界面中；商品配图是本地测试用合成图片。阶段五截图中的买家“许知夏”、4 件成交商品、1 件待审商品、3 笔已完成订单、4 条评价、1 条已成立举报以及信用分变化来自阶段五浏览器验收临时数据，不是仓库种子；删除 `backend/data` 后重新启动只会有演示账号、分类与内置的 alice 演示积分。订单、积分、评价和举报数据不对应真实交易或真实资金。
+截图来自本地 `local` profile。页面顶部的演示声明、演示账号、管理后台的审计提示和“演示边界”说明都在界面中；商品配图是本地测试用合成图片。阶段五截图中的买家“许知夏”、4 件成交商品、1 件待审商品、3 笔已完成订单、4 条评价、1 条已成立举报以及信用分变化来自阶段五浏览器验收临时数据，不是仓库种子；删除 `backend/data` 后重新启动只会有演示账号、分类与内置的 alice 演示积分。订单、积分、评价和举报数据不对应真实交易或真实资金。阶段六不改界面，截图沿用阶段五正式验收截图，未重新生成。
 
 <table>
   <tr>
@@ -166,8 +175,10 @@
 | 文件存储 | 本地磁盘 + `/uploads/**` 静态映射 | `./data/uploads` | 先跑通上传校验、权限和审核闭环；不引入对象存储依赖。单实例临时方案，阶段 7 部署前再评估 Railway Volume 或对象存储 |
 | 前端 | Vue 3 + Vite + Element Plus + Pinia + Vue Router + Axios | Vue 3.5.48 / Vite 8.4.4 / Element Plus 2.14.10 / Pinia 4.1.1 / Vue Router 5.7.6 / Axios 1.22.0 | 能展示完整产品，又不会把学习重点全部压在复杂前端工程上；当前使用 JavaScript |
 | 积分记账 | 自研复式记账服务（MyBatis-Plus 事务 + 行锁） | 无额外依赖 | 用交易、分录、账户余额三表展示事务、幂等和账户一致性；不引入外部账务系统或消息队列 |
-| 测试 | JUnit 5 + MockMvc + Spring Security Test | 27 个后端测试通过 | 用真实 Cookie/CSRF/Session 流程验证鉴权、隐私、图片校验、商品状态流转、充提审核、提现冻结/解冻、订单托管与退款、双向评价与信用分、举报审核、通知隔离和统计接口，以及每步账本平衡，而不是只测方法返回值 |
-| 构建与工具 | Maven Wrapper、npm、Git | Maven Wrapper 3.3.4 / Node ≥ 22.12.0 | 不依赖本机安装的 Maven；Windows 环境已验证 |
+| 测试（后端） | JUnit 5 + MockMvc + Spring Security Test | 27 个后端测试通过 | 用真实 Cookie/CSRF/Session 流程验证鉴权、隐私、图片校验、商品状态流转、充提审核、提现冻结/解冻、订单托管与退款、双向评价与信用分、举报审核、通知隔离和统计接口，以及每步账本平衡，而不是只测方法返回值 |
+| 测试（前端） | Vitest 5.1.2 | 3 个测试文件、14 个单元测试通过 | Node 环境覆盖标签回退/时间格式、路由访问决策与通知未读 store；前端逻辑不依赖真实浏览器也能回归 |
+| 构建与工具 | Maven Wrapper、npm、Git、Vite 8（Rolldown） | Maven Wrapper 3.3.4 / Node ≥ 22.12.0；本机 Node 24.21.0 | 不依赖本机安装的 Maven；Windows 环境已验证；Vite 8 支持路由异步 chunk |
+| 持续集成 | GitHub Actions（checkout@v4、setup-java@v4、setup-node@v4、upload-artifact@v4） | `.github/workflows/ci.yml`，本地 YAML 解析通过，未在 GitHub 实际运行 | push/PR 到 main 自动跑后端测试与前端 `npm ci && npm test && npm run build`；失败时上传 Surefire 报告。免费额度与 runner 镜像以 GitHub 当前政策为准 |
 | 部署（计划） | Railway Free 为主、Render Free 为备用 | 待阶段 7 实测 | 0 元预算优先；免费额度、休眠、数据库过期和 SMTP 限制需按平台最新政策核验 |
 
 **为什么主投后端/全栈，而不是纯前端？** 目标岗位还未最终确定，但后端与全栈方向能配合已有的 C/C++、SQL、数据结构、网络和操作系统课程基础，也更能用一个项目讲清楚数据一致性、权限、事务和部署。前端在本项目中负责把流程完整呈现出来，后续如果求职方向偏前端，这个项目也可以扩展为完整全栈展示，但当前阶段不追求前端技术堆砌。
@@ -181,6 +192,7 @@
 - 商品状态流转使用数据库行锁（`SELECT ... FOR UPDATE`）保证同一商品的审核/编辑/上下架不并发覆盖；暂不引入版本号、事件总线等更复杂的机制
 - 订单在事务内锁订单行并约束商品状态；下单锁商品并置为 `RESERVED`，支付、退款和确认结算复用积分账本的幂等键（如 `ORDER_PAY:<orderId>`）避免重复入账；15 分钟未支付取消和交付满 7 天自动确认由应用内 `@Scheduled` 任务执行，没有引入消息队列
 - 评价与举报审核在事务内锁定订单行或举报行；信用分调整另锁用户行，并用 `REVIEW:<reviewId>`、`REPORT:<reportId>` 幂等键写入 `credit_score_logs`，重复请求不会重复加减分；通知写 `notifications` 表，管理统计实时聚合，不引入外部消息队列或搜索引擎
+- 前端路由按页面 `import()` 拆成异步 chunk，把 `beforeEach` 登录/管理员/guestOnly 判断抽成纯函数 `resolveNavigation` 以便单测；当前不引入 E2E 框架或组件库按需导入，临时 Playwright 脚本继续承担阶段验收，Element Plus 整包引入的 >500 kB 告警如实保留
 - 积分采用复式记账：每笔交易写入 `points_transactions`，每个账户的变动写入 `points_ledger_entries`（含变动后余额），并在同一事务中更新 `points_accounts`；分录之和必须为 0，账户按 id 升序加锁，交易/审核使用唯一幂等键避免重复入账
 - “可用积分”与“可提现额度”是两套约束：可提现额度只来自已结算的模拟销售所得减去已占用提现申请，充值积分不计入；提现申请先把可用积分转入冻结，审核通过才结算，驳回则转回可用积分
 - 先写集成测试和验收脚本，再继续增加功能；每阶段能运行、能演示、能解释
@@ -574,11 +586,20 @@ npm.cmd run dev
 ### 6.5 测试与重置
 
 ```powershell
+# 后端集成测试（test profile 的 H2 内存库）
 cd backend
 .\mvnw.cmd test
+
+# 前端单元测试与生产构建（另开终端，位于仓库根目录）
+cd ..\frontend
+npm.cmd ci
+npm.cmd test
+npm.cmd run build
 ```
 
 本轮实际结果：`Tests run: 27, Failures: 0, Errors: 0, Skipped: 0`（1 个上下文加载测试 + 阶段一至阶段五分别 5 / 5 / 5 / 5 / 6 个集成测试；StageTwoIntegrationTest 覆盖上传校验、状态流转、搜索筛选分页、权限/隐私、管理员禁止自审和封禁卖家商品隐藏；StageThreeIntegrationTest 覆盖新用户零余额与演示种子、充值审核入账、提现冻结/驳回解冻/通过结算、幂等、自审防护、待审上限、账本平衡与审计日志；StageFourIntegrationTest 覆盖下单与支付托管、交付确认结算、卖家退款同意/驳回、管理员退款审核与自审拦截、权限/状态守卫、余额不足与超时自动取消/自动确认；StageFiveIntegrationTest 覆盖双向评价与演示信用分规则/幂等、举报校验与每日限额、管理员举报审核的信用/审计/通知/自审防护、通知隔离与已读、管理员统计与权限）。集成测试使用 `test` profile 的 H2 内存库和 `./target/test-uploads/` 上传目录，不会修改 `local` 的数据。
+
+阶段六前端验证：`npm.cmd test` 为 3 个测试文件、14 个测试全部通过（`labels.test.js` 4 项、`access.test.js` 6 项、`notifications.test.js` 4 项，Node 环境，不启动浏览器）；`npm.cmd run build` 通过，入口 JS 约 1.09 MB、22 个页面异步 chunk，仍有 Vite >500 kB 警告。在全新 `local` H2 上启动后端并用临时 Playwright 脚本做 25 项生产构建 smoke（路由懒加载后的公开页、管理后台各页、通知、信用、举报、订单/商品发布入口与登录表单）通过，0 pageerror，4 条匿名 `/auth/me` 401 console 单独归类；测试方法、局限与 CI 说明见 [docs/stage-6.md](docs/stage-6.md)。
 
 阶段二至阶段五本地浏览器验收使用临时 Playwright 脚本（未纳入仓库）：阶段二 53 项、阶段三 62 项、阶段四 140 项、阶段五 91 项断言全部通过，页面错误 0、意外 console error 0；预期 401 来自首次探测 `/auth/me`（阶段四单独记录并排除 1 条，阶段五记录并排除 2 条）。记录见 [docs/stage-2.md](docs/stage-2.md)、[docs/stage-3.md](docs/stage-3.md)、[docs/stage-4.md](docs/stage-4.md) 与 [docs/stage-5.md](docs/stage-5.md)。若要重新验收，需要先保证 local 数据是干净初始状态；阶段二脚本依赖 3 件新商品，阶段三脚本依赖 alice 初始演示种子 200，阶段四脚本会注册 `buyer.demo@demo.edu.cn` 买家、通过模拟充值审核并创建 4 件商品和 6 笔订单；阶段五脚本会注册 `buyer5@demo.edu.cn` 买家、模拟充值 500、创建 4 件在售商品与 1 件待审商品，并完成 3 笔订单作为评价、举报、通知、信用分和统计验收的准备数据。
 
@@ -634,7 +655,7 @@ java -jar .\target\campus-market-0.0.1-SNAPSHOT.jar --spring.profiles.active=mys
 
 ### 6.7 环境变量模板
 
-仓库提供 [.env.example](.env.example)，列出 `APP_*` 和 `DB_*` 变量名与安全默认值，不包含任何真实密钥。**Spring Boot 不会自动加载 `.env` 文件**：本地 `local` profile 不需要它；部署平台或后续 Docker Compose 可以直接使用其中的变量名注入环境。自助部署前必须替换 `APP_STUDENT_ID_PEPPER`、`APP_VERIFICATION_CODE_PEPPER`，并把 `APP_SEED_DEMO_DATA` 设为 `false`（或仅在演示环境临时打开）。阶段二新增 `APP_UPLOAD_DIR` 控制本地图片目录（默认 `./data/uploads`，相对路径以启动进程工作目录为基准；该目录不纳入 Git）。阶段三没有新增环境变量；阶段四新增可选的 `ORDER_MAINTENANCE_INITIAL_DELAY_MS` 与 `ORDER_MAINTENANCE_FIXED_DELAY_MS`（默认 60000 毫秒；15 分钟支付超时与 7 天自动确认是 `OrderService` 的代码常量）。阶段五没有新增环境变量：评价、举报、信用分、通知与管理统计复用现有数据库和演示种子配置。模拟充提提交/审核只在 `APP_DEMO_MODE=true` 时可用，公网部署请关闭演示模式或移除模拟充提场景。
+仓库提供 [.env.example](.env.example)，列出 `APP_*` 和 `DB_*` 变量名与安全默认值，不包含任何真实密钥。**Spring Boot 不会自动加载 `.env` 文件**：本地 `local` profile 不需要它；部署平台或后续 Docker Compose 可以直接使用其中的变量名注入环境。自助部署前必须替换 `APP_STUDENT_ID_PEPPER`、`APP_VERIFICATION_CODE_PEPPER`，并把 `APP_SEED_DEMO_DATA` 设为 `false`（或仅在演示环境临时打开）。阶段二新增 `APP_UPLOAD_DIR` 控制本地图片目录（默认 `./data/uploads`，相对路径以启动进程工作目录为基准；该目录不纳入 Git）。阶段三没有新增环境变量；阶段四新增可选的 `ORDER_MAINTENANCE_INITIAL_DELAY_MS` 与 `ORDER_MAINTENANCE_FIXED_DELAY_MS`（默认 60000 毫秒；15 分钟支付超时与 7 天自动确认是 `OrderService` 的代码常量）。阶段五没有新增环境变量：评价、举报、信用分、通知与管理统计复用现有数据库和演示种子配置。阶段六也没有新增环境变量或运行时密钥：CI 只使用 GitHub 自动提供的 `GITHUB_TOKEN` 读取仓库，不访问真实支付或外部服务。模拟充提提交/审核只在 `APP_DEMO_MODE=true` 时可用，公网部署请关闭演示模式或移除模拟充提场景。
 
 ## 7. 安全、隐私与合规
 
@@ -679,9 +700,9 @@ java -jar .\target\campus-market-0.0.1-SNAPSHOT.jar --spring.profiles.active=mys
 - 本机没有 Docker/MySQL，`mysql` profile 和 MySQL 8.4 的完整运行未实测；H2 2.5.252 触发了 Flyway 的版本兼容 WARN（测试仍通过）。
 - 会话、登录限流和上传限流都存在当前进程内存中：重启会清空；部署多实例时无法共享状态。当前按单实例演示设计，后续可考虑 Redis、粘性会话或外部限流。
 - 尚未实现找回密码、修改密码、邮箱注册验证、图形验证码；注册接口在公开部署时有被批量注册的风险。
-- 前端依赖手动整包引入，Vite 构建时有主 JS chunk 超过 500 kB 的警告（阶段五构建主 JS 约 1.29 MB、CSS 约 426 kB）；后续可以按需引入、路由拆包。
-- 还没有 GitHub Actions CI、Dockerfile、真实部署环境和自动备份；这些属于阶段 6–7。
-- 浏览器自动化脚本用于本地验收后未提交到仓库；当前纳入仓库的是 27 个后端自动化测试（阶段二至五临时浏览器验收分别为 53 / 62 / 140 / 91 项断言）。后续可补充 Playwright 测试套件。
+- 阶段六已把 22 个页面视图改为路由懒加载（23 条路由复用）并将入口 JS 从约 1.29 MB 降到约 1.09 MB（gzip 约 357 kB），但 Element Plus 仍整包引入，主 JS 仍超过 500 kB 警告阈值；CSS 约 426 kB。进一步优化需要按需引入组件或更细的 vendor 拆分；本轮尝试的自动 vendor `maxSize` 分块在本地 smoke 出现运行时错误，已回退，未采用隐藏告警阈值的方式。
+- 尚无 Dockerfile、真实部署环境或自动备份；GitHub Actions CI 已配置并通过本地 YAML 解析，但仓库没有 remote，尚未在 GitHub runner 上实际运行，远端缓存/镜像与 Actions 版本需推送后验证。部署属于阶段 7。
+- 浏览器自动化脚本（阶段二至阶段六）仅用于本地验收、未提交到仓库；仓库内自动化测试为 27 个后端集成测试和 14 个前端单元测试。阶段六的 25 项 smoke 只验证拆包后的页面可加载；尚无 Vue 组件测试或纳入 CI 的端到端测试。
 - 账本、订单、信用分与举报审核的行锁、幂等与并发假设在单机 H2 集成测试上验证；尚未在 MySQL 8.4、多实例或真实支付场景下验证，也没有数据库备份/恢复流程。
 - 订单超时取消与自动确认依赖运行中的应用进程内 `@Scheduled` 任务；应用未运行、多实例部署或重启期间的可靠性未验证。15 分钟支付超时与 7 天自动确认是 `OrderService` 代码常量，仅调度首次延迟/间隔可用环境变量调整。
 - 页面首次打开时，未登录的 `/auth/me` 会返回 401，浏览器 DevTools 可能显示一条 401 网络记录；这是探测登录态的正常结果，前端把它处理为“未登录”，不是页面错误。
@@ -695,12 +716,12 @@ java -jar .\target\campus-market-0.0.1-SNAPSHOT.jar --spring.profiles.active=mys
 | 2 | 商品分类、图片上传/存储、发布、搜索、详情、上下架、编辑删除、商品审核、我的商品 | 15 h | 已完成 |
 | 3 | 积分账户/双分录流水、冻结/解冻/托管、模拟充值与后台审核、模拟提现与后台审核 | 15 h | 已完成 |
 | 4 | 下单、积分支付、订单状态机、确认收货、取消/退款、并发与幂等 | 15 h | 已完成 |
-| 5 | 评价、举报与风控、通知、信用分、完整管理后台、数据统计 | 15 h | **已完成（当前版本）** |
-| 6 | 前端收口、README/docs 完善、CI、测试补充 | 10 h | 未开始 |
+| 5 | 评价、举报与风控、通知、信用分、完整管理后台、数据统计 | 15 h | 已完成 |
+| 6 | 前端收口、README/docs 完善、CI、测试补充 | 10 h | **已完成（当前版本）** |
 | 7 | Railway/Render 免费部署验证、HTTPS/Cookie、环境变量与演示数据策略、图片持久化、部署文档 | 10 h | 未开始 |
 | 8 | 简历项目描述、演示脚本、面试技术亮点整理 | 5 h | 未开始 |
 
-预计每周投入 15 小时以上；阶段 6 结束后可整理出一版可投递的仓库和演示。**阶段 7 的部署计划**以 Railway Free 为主、Render 为备用：免费额度、单服务资源、休眠、临时磁盘/数据库到期、SMTP 封禁、域名和备案等限制需要在实施前重新核对平台最新政策；本项目不购买付费域名，也不默认国内云服务免费。阶段二的本地图片存储也需要在部署阶段替换为平台上的持久卷或对象存储，否则休眠/重新部署可能丢失文件。
+预计每周投入 15 小时以上；阶段 6 已结束，可先整理出一版可投递的仓库和演示，阶段 7 再补真实部署验证。**阶段 7 的部署计划**以 Railway Free 为主、Render 为备用：免费额度、单服务资源、休眠、临时磁盘/数据库到期、SMTP 封禁、域名和备案等限制需要在实施前重新核对平台最新政策；本项目不购买付费域名，也不默认国内云服务免费。阶段二的本地图片存储也需要在部署阶段替换为平台上的持久卷或对象存储，否则休眠/重新部署可能丢失文件。
 
 阶段三至阶段五已按以下边界实现模拟充提、托管交易、评价与举报处理，后续继续遵守：
 
@@ -735,12 +756,15 @@ java -jar .\target\campus-market-0.0.1-SNAPSHOT.jar --spring.profiles.active=mys
 │  ├─ src/api/http.js                         Axios、CSRF、统一错误
 │  ├─ src/components/ItemCard.vue             商品卡片
 │  ├─ src/stores/auth.js                      登录态 Pinia store
-│  ├─ src/stores/notifications.js             通知未读数 Pinia store
-│  ├─ src/router/index.js                     路由与权限守卫（含商品、积分、订单及管理后台路由）
+│  ├─ src/stores/notifications.js             通知未读数 Pinia store（notifications.test.js 4 个测试）
+│  ├─ src/router/index.js                     路由表与守卫；22 个视图按需 import，守卫调用 resolveNavigation
 │  ├─ src/styles/                             main.css、stage2.css、stage3.css、stage4.css、stage5.css
+│  ├─ src/utils/access.js                     resolveNavigation 纯函数（登录/管理员/guestOnly 访问决策）
+│  ├─ src/utils/access.test.js                6 个路由访问决策测试
 │  ├─ src/utils/labels.js                     用户/商品/积分/订单/评价/举报/通知/信用分状态、动作与交易类型文案
+│  ├─ src/utils/labels.test.js                4 个标签回退/时间格式测试
 │  ├─ src/views/                              22 个页面视图（新增 NotificationsView、UserPublicView、ReportCreateView、AdminReportsView、AdminDashboardView、CreditView 等）
-│  └─ vite.config.js                          开发代理（/api、/uploads）与构建输出
+│  └─ vite.config.js                          开发代理、构建输出、Vitest（Node 环境）测试配置
 ├─ docs/
 │  ├─ screenshots/                            阶段一至阶段五界面截图
 │  ├─ stage-1.md                              阶段一设计与验收说明
@@ -748,13 +772,15 @@ java -jar .\target\campus-market-0.0.1-SNAPSHOT.jar --spring.profiles.active=mys
 │  ├─ stage-3.md                              阶段三积分账本与模拟充提说明
 │  ├─ stage-4.md                              阶段四订单托管、交付确认、退款审核与验收说明
 │  ├─ stage-5.md                              阶段五评价、信用分、举报审核、通知与统计说明
+│  ├─ stage-6.md                              阶段六前端测试、路由懒加载、CI 与验收说明
 │  └─ compliance.md                           演示边界与真实上线风险说明
+├─ .github/workflows/ci.yml                    GitHub Actions：后端测试 + 前端测试/构建
 ├─ .env.example                               环境变量模板（无密钥）
 ├─ .gitignore
 └─ README.md
 ```
 
-更细的目录和字段说明见 [docs/stage-1.md](docs/stage-1.md)、[docs/stage-2.md](docs/stage-2.md)、[docs/stage-3.md](docs/stage-3.md)、[docs/stage-4.md](docs/stage-4.md) 和 [docs/stage-5.md](docs/stage-5.md)。
+更细的目录和字段说明见 [docs/stage-1.md](docs/stage-1.md)、[docs/stage-2.md](docs/stage-2.md)、[docs/stage-3.md](docs/stage-3.md)、[docs/stage-4.md](docs/stage-4.md)、[docs/stage-5.md](docs/stage-5.md) 和 [docs/stage-6.md](docs/stage-6.md)。
 
 ## 11. 文档与版本说明
 
@@ -763,8 +789,9 @@ java -jar .\target\campus-market-0.0.1-SNAPSHOT.jar --spring.profiles.active=mys
 - [阶段三交付说明](docs/stage-3.md)：复式积分账本、模拟充值/提现、冻结/解冻、后台审核、账本平衡与验收记录
 - [阶段四交付说明](docs/stage-4.md)：订单与状态机、模拟积分托管、交付确认、取消/退款审核、隐私与权限、定时维护与验收记录
 - [阶段五交付说明](docs/stage-5.md)：评价与演示信用分、举报与管理员审核、站内通知、后台统计、权限边界与验收记录
+- [阶段六交付说明](docs/stage-6.md)：Vitest 单元测试、路由懒加载与权限抽离、GitHub Actions CI、构建与烟雾验证、已知限制与待远程验证项
 - [合规与演示边界](docs/compliance.md)：各阶段的模拟/演示边界、真实上线会涉及什么
 - [演示截图目录](docs/screenshots/)
 
-本文档中的**确定事实**：本机 Windows 环境、JDK 21.0.11、Spring Boot 4.2.1、Spring Security 7.2.1、MyBatis-Plus 3.5.19、Vue 3.5.48 等版本下的运行和测试结果；27 个后端测试全部通过；阶段一至阶段五的接口和页面已在本地 H2 上验证；阶段二至阶段五临时浏览器验收分别为 53、62、140、91 项断言通过（阶段四排除 1 条、阶段五排除 2 条预期匿名会话 401 console error）。<br>
-**需要自行验证或会变化的信息**：依赖的新版本与兼容性、Flyway 对较新 H2 的兼容性（本机是 2.5.252，出现 WARN）、MySQL profile（未实测）、Railway/Render 的免费额度和休眠/数据库有效期、国内 ICP 备案与支付/预付卡/资金存管等法规要求；阶段五的信用分、评价与举报审核只是演示规则，不构成真实征信、风控或合规结论。真实上线前请以官方文档、平台控制台和主管部门/律师意见为准。
+本文档中的**确定事实**：本机 Windows 环境、JDK 21.0.11、Spring Boot 4.2.1、Spring Security 7.2.1、MyBatis-Plus 3.5.19、Vue 3.5.48、Node 24.21.0 等版本下的运行和测试结果；27 个后端测试与 14 个前端单元测试全部通过；阶段一至阶段五的接口和页面已在本地 H2 上验证，阶段六拆分后的生产构建通过临时 Playwright smoke（25 项检查、0 pageerror、4 条匿名 `/auth/me` 预期 401 console 单独归类）；阶段二至阶段五临时浏览器验收分别为 53、62、140、91 项断言通过（阶段四排除 1 条、阶段五排除 2 条预期匿名会话 401 console error）。<br>
+**需要自行验证或会变化的信息**：依赖的新版本与兼容性、Flyway 对较新 H2 的兼容性（本机是 2.5.252，出现 WARN）、MySQL profile（未实测）、GitHub Actions 在远端 runner 上的实际运行结果与缓存行为（本仓库没有 remote，仅在本地解析了 workflow YAML）、Railway/Render 的免费额度和休眠/数据库有效期、国内 ICP 备案与支付/预付卡/资金存管等法规要求；阶段五的信用分、评价与举报审核只是演示规则，不构成真实征信、风控或合规结论。真实上线前请以官方文档、平台控制台和主管部门/律师意见为准。
