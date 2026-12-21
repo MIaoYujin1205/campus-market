@@ -42,6 +42,7 @@ import com.campusmarket.domain.Report;
 import com.campusmarket.domain.ReportStatus;
 import com.campusmarket.domain.Review;
 import com.campusmarket.domain.User;
+import com.campusmarket.domain.UserStatus;
 import com.campusmarket.mapper.AdminAuditLogMapper;
 import com.campusmarket.mapper.CategoryMapper;
 import com.campusmarket.mapper.CreditScoreLogMapper;
@@ -298,6 +299,119 @@ class StageFiveIntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("用户不存在"));
         assertLedgerBalanced();
+    }
+
+    @Test
+    void hiddenItemsCannotBeReportedOrDiscloseTheirTitles() throws Exception {
+        SessionInfo seller = registerUser("非公开卖家");
+        SessionInfo reporter = registerUser("可见性测试");
+        long id = createOnSaleItem(seller.userId(), 20, "非公开标题");
+        for (ItemStatus state : ItemStatus.values()) {
+            if (state == ItemStatus.ON_SALE) {
+                continue;
+            }
+            itemMapper.update(null, Wrappers.<Item>lambdaUpdate()
+                    .eq(Item::getId, id).set(Item::getStatus, state));
+            assertReportTargetHidden(reporter, "ITEM", id);
+        }
+        assertEquals(0L, countReports(reporter));
+    }
+
+    @Test
+    void bannedUsersAndTheirListingsCannotBeReported() throws Exception {
+        SessionInfo seller = registerUser("封禁卖家");
+        SessionInfo reporter = registerUser("封禁可见性");
+        long id = createOnSaleItem(seller.userId(), 30, "封禁后不可见");
+        userMapper.update(null, Wrappers.<User>lambdaUpdate()
+                .eq(User::getId, seller.userId()).set(User::getStatus, UserStatus.BANNED));
+        assertReportTargetHidden(reporter, "USER", seller.userId());
+        assertReportTargetHidden(reporter, "ITEM", id);
+        assertEquals(0L, countReports(reporter));
+    }
+
+    private void assertReportTargetHidden(SessionInfo reporter, String type, long id) throws Exception {
+        mockMvc.perform(postJson("/api/v1/reports", reportJson(type, id, "OTHER", "校验举报对象是否可见"),
+                        fetchCsrf()).session(reporter.session()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("举报对象不存在"))
+                .andExpect(jsonPath("$.data").doesNotExist());
+    }
+
+    @Test
+    void concurrentReportsKeepOnePendingAndAllowResubmissionAfterReview() throws Exception {
+        SessionInfo reporter = registerUser("举报并发去重");
+        SessionInfo other = login(reporter.email(), PASSWORD);
+        SessionInfo target = registerUser("被举报同学");
+        String body = reportJson("USER", target.userId(), "OTHER", "并发提交举报的说明");
+        var results = ConcurrentRequests.submit(mockMvc,
+                postJson("/api/v1/reports", body, fetchCsrf()).session(reporter.session()),
+                postJson("/api/v1/reports", body, fetchCsrf()).session(other.session()), 409);
+        assertEquals(1L, countReports(reporter));
+        long reportId = dataId(results.get(0));
+        mockMvc.perform(postJson("/api/v1/admin/reports/" + reportId + "/review",
+                        reportReviewJson("DISMISSED", "本次证据不足"), fetchCsrf()).session(adminLogin().session()))
+                .andExpect(status().isOk());
+        mockMvc.perform(postJson("/api/v1/reports", body, fetchCsrf()).session(other.session()))
+                .andExpect(status().isCreated());
+        assertEquals(2L, countReports(reporter));
+    }
+
+    @Test
+    void usersCanReportEachOtherConcurrently() throws Exception {
+        SessionInfo left = registerUser("互相举报甲");
+        SessionInfo right = registerUser("互相举报乙");
+        ConcurrentRequests.submit(mockMvc,
+                postJson("/api/v1/reports", reportJson("USER", right.userId(), "OTHER", "甲提交的举报说明"),
+                        fetchCsrf()).session(left.session()),
+                postJson("/api/v1/reports", reportJson("USER", left.userId(), "OTHER", "乙提交的举报说明"),
+                        fetchCsrf()).session(right.session()), 201);
+        assertEquals(1L, countReports(left));
+        assertEquals(1L, countReports(right));
+    }
+
+    @Test
+    void offShelfItemsBlockNewReportsButExistingReportsRemainReviewable() throws Exception {
+        SessionInfo seller = registerUser("下架卖家");
+        SessionInfo reporter = registerUser("下架前举报");
+        long id = createOnSaleItem(seller.userId(), 30, "下架前公开标题");
+        var created = mockMvc.perform(postJson("/api/v1/reports",
+                        reportJson("ITEM", id, "OTHER", "在售期间提交的举报"), fetchCsrf()).session(reporter.session()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.targetTitle").value(containsString("下架前公开标题")))
+                .andReturn();
+        itemMapper.update(null, Wrappers.<Item>lambdaUpdate()
+                .eq(Item::getId, id).set(Item::getStatus, ItemStatus.OFF_SHELF));
+        assertReportTargetHidden(reporter, "ITEM", id);
+        mockMvc.perform(postJson("/api/v1/admin/reports/" + dataId(created) + "/review",
+                        reportReviewJson("DISMISSED", "已核查历史举报"), fetchCsrf()).session(adminLogin().session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("DISMISSED"));
+        assertEquals(1L, countReports(reporter));
+    }
+
+    @Test
+    void concurrentReportsOnDifferentTargetsShareTheDailyLimit() throws Exception {
+        SessionInfo reporter = registerUser("每日举报限额");
+        SessionInfo other = login(reporter.email(), PASSWORD);
+        SessionInfo seller = registerUser("目标卖家");
+        SessionInfo target = registerUser("另一个目标");
+        for (int i = 0; i < 4; i++) {
+            long id = createOnSaleItem(seller.userId(), 20, "限额测试");
+            mockMvc.perform(postJson("/api/v1/reports", reportJson("ITEM", id, "OTHER", "每日额度内的举报"),
+                            fetchCsrf()).session(reporter.session()))
+                    .andExpect(status().isCreated());
+        }
+        long item = createOnSaleItem(seller.userId(), 20, "争用最后一个名额");
+        ConcurrentRequests.submit(mockMvc,
+                postJson("/api/v1/reports", reportJson("ITEM", item, "OTHER", "并发举报商品测试"),
+                        fetchCsrf()).session(reporter.session()),
+                postJson("/api/v1/reports", reportJson("USER", target.userId(), "OTHER", "并发举报用户测试"),
+                        fetchCsrf()).session(other.session()), 429);
+        assertEquals(5L, countReports(reporter));
+    }
+
+    private long countReports(SessionInfo reporter) {
+        return reportMapper.selectCount(Wrappers.<Report>lambdaQuery().eq(Report::getReporterId, reporter.userId()));
     }
 
     @Test

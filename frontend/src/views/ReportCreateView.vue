@@ -107,7 +107,12 @@ async function loadTarget() {
   try {
     const path =
       targetType.value === 'ITEM' ? `/items/${targetId.value}` : `/users/${targetId.value}`
-    target.value = await http.get(path)
+    const data = await http.get(path)
+    if (targetType.value === 'ITEM' && data.status !== 'ON_SALE') {
+      loadError.value = '只能举报公开在售的商品。'
+      return
+    }
+    target.value = data
   } catch (error) {
     loadError.value = error?.message || '举报对象不存在或当前不可见'
   } finally {
@@ -145,7 +150,10 @@ async function submitReport() {
     submitted.value = true
     ElMessage.success('举报已提交，等待管理员处理')
   } catch (error) {
-    if (!handleAuthError(error)) {
+    if (error?.status === 404) {
+      target.value = null
+      loadError.value = '举报对象已不可见，请返回上一页。'
+    } else if (!handleAuthError(error)) {
       ElMessage.error(error?.message || '举报提交失败，请稍后再试')
     }
   } finally {

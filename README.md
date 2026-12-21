@@ -65,7 +65,7 @@
 
 - **评价**：V5 新增 `reviews`、`credit_score_logs`、`reports`、`notifications` 四张表。只有 `COMPLETED` 订单的买家与卖家可以互评；每条订单每人只能评价对方一次，评分 1–5 星、文字可选（≤300 字）；订单视图返回 `buyerReviewed` / `sellerReviewed`，防止前端重复入口。
 - **信用分**：初始 100，范围 0–150；收到 4–5 星 +1、3 星 0、1–2 星 −2，举报成立 −5；每次调整锁用户行并写 `credit_score_logs`（变动前/后、原因、业务幂等键），`REVIEW:<id>` / `REPORT:<id>` 确保同一业务不重复调整。信用分仅是演示规则，不是真实征信。
-- **举报与人工审核**：登录用户可举报可访问的商品或有效用户，选择原因并填写 5–500 字说明；不能举报自己或自己的商品，同一对象有待处理举报时不可重复提交，每人每天最多 5 条。管理员在“举报处理”查看详情，选择成立/不予成立并填写说明；不能处理与自己相关的举报；成立时扣被举报对象所属用户 5 分、记 `REPORT_REVIEW` 审计并通知举报人，不自动下架或封禁。
+- **举报与人工审核**：登录用户可举报公开在售的商品或正常用户，选择原因并填写 5–500 字说明；不能举报自己或自己的商品，同一对象有待处理举报时不可重复提交，每人每天最多 5 条。管理员在“举报处理”查看详情，选择成立/不予成立并填写说明；不能处理与自己相关的举报；成立时扣被举报对象所属用户 5 分、记 `REPORT_REVIEW` 审计并通知举报人，不自动下架或封禁。
 - **站内通知**：覆盖订单支付、交付、完成、退款申请/审核、超时取消、模拟充提审核、收到评价、举报处理等事件。通知只能由本人查看/标记已读；顶栏显示未读数，`/notifications` 支持全部/未读筛选、单条已读和全部标为已读；不发送短信或邮件。
 - **管理后台与统计**：新增 `/admin` 总览与 `GET /api/v1/admin/stats`，实时聚合用户、商品、订单、用户可用/冻结积分与平台托管、待办审核、评价均分/数量、举报数量和近 7 天新增趋势；原管理页保留并新增“总览”“举报处理”入口。
 - **前端**：新增信用记录、消息通知、用户公开主页、提交举报、管理后台总览、举报处理 6 个页面，以及订单评价对话框、商品“举报商品”/卖家主页入口、通知未读角标；首页更新为阶段五进度 5 / 6。
@@ -197,7 +197,7 @@
 | 文件存储 | 本地磁盘 + `/uploads/**` 静态映射 | 本地 `./data/uploads`；deploy 默认 `/data/uploads` | 跑通上传校验、权限和审核闭环；阶段七 deploy profile 与 `docker-compose` 已把上传目录放进 `/data` 单一持久卷，2026-12-20 已随服务在 Railway 上线；仍是单机单卷演示，受 Railway Free 0.5GB 卷上限约束，未重启复测线上持久化 |
 | 前端 | Vue 3 + Vite + Element Plus + Pinia + Vue Router + Axios | Vue 3.5.48 / Vite 8.4.4 / Element Plus 2.14.10 / Pinia 4.1.1 / Vue Router 5.7.6 / Axios 1.22.0 | 能展示完整产品，又不会把学习重点全部压在复杂前端工程上；当前使用 JavaScript |
 | 积分记账 | 自研复式记账服务（MyBatis-Plus 事务 + 行锁） | 无额外依赖 | 用交易、分录、账户余额三表展示事务、幂等和账户一致性；不引入外部账务系统或消息队列 |
-| 测试（后端） | JUnit Jupiter + MockMvc + Spring Security Test | 34 个后端测试通过 | 用真实 Cookie/CSRF/Session 流程验证鉴权、隐私、图片校验、商品状态流转、充提审核、提现冻结/解冻、订单托管与退款、双向评价与信用分、举报审核、通知隔离和统计接口，以及每步账本平衡，而不是只测方法返回值 |
+| 测试（后端） | JUnit Jupiter + MockMvc + Spring Security Test | 42 个后端测试通过 | 用真实 Cookie/CSRF/Session 流程验证鉴权、隐私、图片校验、商品状态流转、充提审核、提现冻结/解冻、订单托管与退款、双向评价与信用分、举报审核、通知隔离和统计接口，以及每步账本平衡，而不是只测方法返回值 |
 | 测试（前端） | Vitest 5.1.2 | 3 个测试文件、14 个单元测试通过 | Node 环境覆盖标签回退/时间格式、路由访问决策与通知未读 store；前端逻辑不依赖真实浏览器也能回归 |
 | 构建与工具 | Maven Wrapper、npm、Git、Vite 8（Rolldown） | Maven Wrapper 3.3.4 / Node ≥ 22.12.0；本机 Node 24.21.0 | 不依赖本机安装的 Maven；Windows 环境已验证；Vite 8 支持路由异步 chunk |
 | 持续集成 | GitHub Actions（checkout@v4、setup-java@v4、setup-node@v4、upload-artifact@v4） | [run 50481124566](https://github.com/MIaoYujin1205/campus-market/actions/runs/50481124566) 完成状态 success；`Backend · Java 21` 与 `Frontend · Node 24` 两个 job 均成功 | push/PR 到 main 自动跑后端测试与前端 `npm ci && npm test && npm run build`；失败时上传 Surefire 报告。免费额度与 runner 镜像以 GitHub 当前政策为准 |
@@ -396,7 +396,7 @@ flowchart LR
 - **公开主页与公开商品的最小化返回**：公开主页不返回邮箱/学号/联系方式/账号状态；公开商品详情只返回卖家公开资料，不返回联系方式。
 - **订单权限、审核与联系方式**：我的订单列表只返回本人作为买家或卖家的订单；详情仅订单参与者和管理员可看；写动作按角色与当前状态守卫（支付/取消/确认仅买家，交付仅卖家，退款申请仅买家，卖家审核仅该订单卖家，管理员审核要求 ROLE_ADMIN 且不能审核自己参与的订单）。只有订单状态在 `PAID / DELIVERED / REFUNDING / COMPLETED` 时，详情和列表才向买家、卖家返回双方联系方式；未支付、取消、退款后及管理员非参与方不返回，公开商品页永不返回联系方式。
 - **评价与信用分**：只有 `COMPLETED` 订单的买卖双方可评价对方，每订单每人一次；评分 1–5 星、文字 ≤300 字。信用分计算完全在服务端完成，按 `REVIEW:<reviewId>` / `REPORT:<reportId>` 幂等写 `credit_score_logs`，并限制在 0–150；前端只展示结果，信用分只是演示规则，不是真实征信。
-- **举报与审核**：只能举报有效商品或用户，不能举报自己或自己的商品；同一举报人对同一对象已有 PENDING 举报时返回 409，每日最多提交 5 条（超出 429）。管理员接口要求 ROLE_ADMIN，且不能处理自己提交或目标归属自己的举报；仅 UPHELD 时扣目标用户 5 分并写 `REPORT_REVIEW` 审计，DISMISSED 不扣分但同样记录处理说明，二者都通知举报人。举报成立不自动下架或封禁。
+- **举报与审核**：只能举报公开在售且卖家正常的商品或正常用户，目标不可见时统一返回 404，不能举报自己或自己的商品；同一举报人对同一对象已有 PENDING 举报时返回 409，每日最多提交 5 条（超出 429）。管理员接口要求 ROLE_ADMIN，且不能处理自己提交或目标归属自己的举报；仅 UPHELD 时扣目标用户 5 分并写 `REPORT_REVIEW` 审计，DISMISSED 不扣分但同样记录处理说明，二者都通知举报人。举报成立不自动下架或封禁。
 - **通知与统计隐私**：通知列表、未读数、标为已读都只按当前登录用户过滤，访问他人通知返回 404；公开评价列表只返回公开资料，不含邮箱、学号或联系方式；`/api/v1/admin/reports` 与 `/api/v1/admin/stats` 仅管理员可访问。
 - **统一错误与校验**：请求校验、401/403、400 参数/上传错误、409 冲突、404、429 和 500 都返回统一 JSON 结构；生产环境隐藏白标错误页和堆栈。
 
@@ -517,7 +517,7 @@ flowchart LR
 | POST | `/orders/{orderId}/review` | 该订单买家或卖家 + CSRF | 订单 COMPLETED 后评价对方；body `{rating: 1–5, content?}`，文字 ≤300；每订单每人一次；同步信用分与站内通知，返回 ReviewView |
 | GET | `/users/{userId}/reviews` | 公开 | 用户收到的评价分页（`page=1&size=10`）；返回 `reviewCount`、`averageRating` 与 `items`，不含联系方式 |
 | GET | `/users/me/credit` | 已登录 | 本人信用分与信用变动流水分页（`page=1&size=20`） |
-| POST | `/reports` | 已登录 + CSRF | 提交举报（201）；body `{targetType: ITEM\|USER, targetId, reason, description}`；说明 5–500 字；不能举报自己或自己的商品；同一对象已有 PENDING 时 409；每用户每天最多 5 条（超出 429） |
+| POST | `/reports` | 已登录 + CSRF | 提交举报（201）；body `{targetType: ITEM\|USER, targetId, reason, description}`；说明 5–500 字；不能举报自己或自己的商品；目标不可见返回 404，同一举报人对该对象已有 PENDING 时返回 409；每用户每天最多 5 条（超出 429） |
 | GET | `/admin/reports` | ADMIN | 管理员举报列表分页；`status`、`targetType` 可选，`page=1&size=20` |
 | POST | `/admin/reports/{id}/review` | ADMIN + CSRF | 审核举报；body `{decision: UPHELD\|DISMISSED, note}`，处理说明必填 ≤300；不能处理与自己相关的举报；UPHELD 扣目标用户 5 分、写审计并通知举报人；不自动下架/封禁 |
 | GET | `/notifications` | 已登录 | 本人通知分页；`unreadOnly=false`、`page=1&size=20`；只返回当前用户的通知 |
@@ -620,7 +620,7 @@ npm.cmd test
 npm.cmd run build
 ```
 
-本轮实际结果：`Tests run: 34, Failures: 0, Errors: 0, Skipped: 0`（1 个上下文加载测试 + 阶段一至阶段五分别 8 / 5 / 5 / 9 / 6 个集成测试；StageOneIntegrationTest 新增资料清空、并发封禁与信用分保护，StageFourIntegrationTest 补充清空联系方式后的订单回读、消费后充值、混合支付退款、并发支付与提现、旧版异常冻结审核；StageTwoIntegrationTest 覆盖上传校验、状态流转、搜索筛选分页、权限/隐私、管理员禁止自审和封禁卖家商品隐藏；StageThreeIntegrationTest 覆盖新用户零余额与演示种子、充值审核入账、提现冻结/驳回解冻/通过结算、幂等、自审防护、待审上限、账本平衡与审计日志；StageFourIntegrationTest 覆盖下单与支付托管、交付确认结算、卖家退款同意/驳回、管理员退款审核与自审拦截、权限/状态守卫、余额不足与超时自动取消/自动确认；StageFiveIntegrationTest 覆盖双向评价与演示信用分规则/幂等、举报校验与每日限额、管理员举报审核的信用/审计/通知/自审防护、通知隔离与已读、管理员统计与权限）。集成测试使用 `test` profile 的 H2 内存库和 `./target/test-uploads/` 上传目录，不会修改 `local` 的数据。
+本轮实际结果：`Tests run: 42, Failures: 0, Errors: 0, Skipped: 0`（1 个上下文加载测试 + 阶段一至阶段五分别 8 / 5 / 7 / 9 / 12 个集成测试；StageOneIntegrationTest 新增资料清空、并发封禁与信用分保护，StageFourIntegrationTest 补充清空联系方式后的订单回读、消费后充值、混合支付退款、并发支付与提现、旧版异常冻结审核；StageTwoIntegrationTest 覆盖上传校验、状态流转、搜索筛选分页、权限/隐私、管理员禁止自审和封禁卖家商品隐藏；StageThreeIntegrationTest 覆盖新用户零余额与演示种子、充值审核入账、并发充值限额与重试、提现冻结/驳回解冻/通过结算、幂等、自审防护、待审上限、账本平衡与审计日志；StageFourIntegrationTest 覆盖下单与支付托管、交付确认结算、卖家退款同意/驳回、管理员退款审核与自审拦截、权限/状态守卫、余额不足与超时自动取消/自动确认；StageFiveIntegrationTest 覆盖双向评价与演示信用分规则/幂等、举报可见性、并发去重、每日限额与下架后审核、管理员举报审核的信用/审计/通知/自审防护、通知隔离与已读、管理员统计与权限）。集成测试使用 `test` profile 的 H2 内存库和 `./target/test-uploads/` 上传目录，不会修改 `local` 的数据。
 
 阶段六前端验证：`npm.cmd test` 为 3 个测试文件、14 个测试全部通过（`labels.test.js` 4 项、`access.test.js` 6 项、`notifications.test.js` 4 项，Node 环境，不启动浏览器）；`npm.cmd run build` 通过，入口 JS 约 1.09 MB、22 个页面异步 chunk，仍有 Vite >500 kB 警告。在全新 `local` H2 上启动后端并用临时 Playwright 脚本做 25 项生产构建 smoke（路由懒加载后的公开页、管理后台各页、通知、信用、举报、订单/商品发布入口与登录表单）通过，0 pageerror，4 条匿名 `/auth/me` 401 console 单独归类；测试方法、局限与 CI 说明见 [docs/stage-6.md](docs/stage-6.md)。
 
@@ -740,8 +740,8 @@ Render Free 的临时预览可用 Web Service + Docker + Free 实例；15 分钟
 - 阶段六已把 22 个页面视图改为路由懒加载（23 条路由复用）并将入口 JS 从约 1.29 MB 降到约 1.09 MB（gzip 约 357 kB），但 Element Plus 仍整包引入，主 JS 仍超过 500 kB 警告阈值；CSS 约 426 kB。进一步优化需要按需引入组件或更细的 vendor 拆分；本轮尝试的自动 vendor `maxSize` 分块在本地 smoke 出现运行时错误，已回退，未采用隐藏告警阈值的方式。
 - 已提供 `Dockerfile`、`docker-compose.yml`、`application-deploy.yml` 与 `docs/stage-7.md`，本地 deploy profile 的 35 + 19 项冒烟（`PORT=18080`、重启持久化、Secure Cookie 头）记录保留；后续已推送到 GitHub 并在 Railway 真实上线，Actions run `50481124566` 两个 job 成功，线上 19 项 HTTP 验收通过。仍需注意：线上是空库，未重启或重新部署线上实例来复测卷持久化；本地没有 Docker 进行 build/compose 验证，远端构建成功不等于任意主机都能构建。
 - 阶段七免费方案的官方信息按 2026-12-19 官方文档记录：Railway Free 的 `$5/月` 用量、休眠、试用与 0.5GB 卷/0.5GB RAM 等、Render Free 的 15 分钟休眠/无持久盘/Postgres 30 天到期都会变化。用户账号已成功在 Railway 托管并上线，但具体计费计划、额度消耗与休眠行为未独立核验；不保证中国大陆访问，也未使用自定义域名。免费额度耗尽会停服，卷被重置会同时丢 H2 与图片。
-- 浏览器自动化脚本（阶段二至阶段六）仅用于本地验收、未提交到仓库；仓库内自动化测试为 34 个后端测试和 14 个前端单元测试。阶段六的 25 项 smoke 只验证拆包后的页面可加载；尚无 Vue 组件测试或纳入 CI 的端到端测试。
-- H2 集成测试覆盖账本平衡、订单状态与重复请求，并用两个事务验证资料写入不会覆盖封禁和信用分。充值与举报提交的限额仍需并发保护；尚未在 MySQL 8.4、多实例或真实支付场景下验证，也没有数据库备份/恢复流程。
+- 浏览器自动化脚本（阶段二至阶段六）仅用于本地验收、未提交到仓库；仓库内自动化测试为 42 个后端测试和 14 个前端单元测试。阶段六的 25 项 smoke 只验证拆包后的页面可加载；尚无 Vue 组件测试或纳入 CI 的端到端测试。
+- H2 集成测试覆盖账本平衡、订单状态与重复请求，并用两个事务验证资料写入不会覆盖封禁和信用分。两个独立会话同时提交的测试覆盖充值待审上限、同请求号重试、举报去重与跨目标每日限额；尚未在 MySQL 8.4、多实例或真实支付场景下验证，也没有数据库备份/恢复流程。
 - 订单超时取消与自动确认依赖运行中的应用进程内 `@Scheduled` 任务；应用未运行、多实例部署或重启期间的可靠性未验证。15 分钟支付超时与 7 天自动确认是 `OrderService` 代码常量，仅调度首次延迟/间隔可用环境变量调整。免费平台实例休眠时任务不运行，唤醒后的取消/确认时点可能延后。
 - 页面首次打开时，未登录的 `/auth/me` 会返回 401，浏览器 DevTools 可能显示一条 401 网络记录；这是探测登录态的正常结果，前端把它处理为“未登录”，不是页面错误。
 
@@ -790,7 +790,7 @@ Render Free 的临时预览可用 Web Service + Docker + Free 实例；15 分钟
 │  │  ├─ application-test.yml                 测试 profile
 │  │  ├─ application-deploy.yml              阶段七 deploy profile：PORT、/data 卷内 H2 + uploads、Secure Cookie、健康检查
 │  │  └─ db/migration/                        V1 用户/认证/审计，V2 商品/分类/图片，V3 积分账本/充提申请，V4 订单与状态日志，V5 评价/信用分/举报/通知
-│  └─ src/test/java/com/campusmarket/         34 个后端测试
+│  └─ src/test/java/com/campusmarket/         42 个后端测试
 ├─ Dockerfile                                 阶段七三阶段镜像：Node 24 前端构建 → Maven/Temurin 21 打包 → Temurin 21 JRE 运行
 ├─ docker-compose.yml                         本机 HTTP 编排：单服务 + campus-data:/data 卷
 ├─ docker-entrypoint.sh                       创建/修正数据卷权限后以 UID 65534 运行 Java
@@ -840,5 +840,5 @@ Render Free 的临时预览可用 Web Service + Docker + Free 实例；15 分钟
 - [合规与演示边界](docs/compliance.md)：各阶段的模拟/演示边界、真实上线会涉及什么
 - [演示截图目录](docs/screenshots/)
 
-本文档中的**确定事实**：本机 Windows 环境、JDK 21.0.11、Spring Boot 4.2.1、Spring Security 7.2.1、MyBatis-Plus 3.5.19、Vue 3.5.48、Node 24.21.0 等版本下的运行和测试结果；34 个后端测试与 14 个前端单元测试全部通过；阶段一至阶段五的接口和页面已在本地 H2 上验证，阶段六拆分后的生产构建通过临时 Playwright smoke（25 项检查、0 pageerror、4 条匿名 `/auth/me` 预期 401 console 单独归类）；阶段二至阶段五临时浏览器验收分别为 53、62、140、91 项断言通过（阶段四排除 1 条、阶段五排除 2 条预期匿名会话 401 console error）。阶段七的前端生产构建与后端可执行 jar 打包成功；最终 jar 在 `deploy` profile 下以 `PORT=18080` 和外部临时数据目录启动，第一轮（HTTP 本地覆盖、种子启用）通过 35 项创建/读写/权限/CSRF 检查，第二轮同一数据目录重启并启用 Secure Cookie 后通过 19 项持久化/ Cookie/健康检查，随后已停止进程并清理临时数据；这验证了 H2 与 uploads 可在进程重启后保留，且 `APP_COOKIE_SECURE` 会切换 `XSRF-TOKEN` 等 Cookie 的 Secure 属性。2026-12-20 仓库已公开推送到 <https://github.com/MIaoYujin1205/campus-market>，Actions run `50481124566` 中两个 job 均成功；Railway deployment `8690950680` 的最新状态为 success，公开站点 <https://campus-market-production-755241d2.up.railway.app/> 的 19 项 HTTP 验收全部通过（含 HTTPS 301、health UP、静态资源/SPA、7 分类、空库、匿名 401、Secure 的 XSRF/Session Cookie、管理员登录和退出）。阶段八首页文案已在本地更新并生成 [阶段八首页截图](docs/screenshots/stage8-home.png)；阶段八交付材料完成后，重新执行 27 个后端测试、14 个前端单元测试与生产构建均通过，并完成 README/docs 的本地链接与锚点检查。<br>
+本文档中的**确定事实**：本机 Windows 环境、JDK 21.0.11、Spring Boot 4.2.1、Spring Security 7.2.1、MyBatis-Plus 3.5.19、Vue 3.5.48、Node 24.21.0 等版本下的运行和测试结果；42 个后端测试与 14 个前端单元测试全部通过；阶段一至阶段五的接口和页面已在本地 H2 上验证，阶段六拆分后的生产构建通过临时 Playwright smoke（25 项检查、0 pageerror、4 条匿名 `/auth/me` 预期 401 console 单独归类）；阶段二至阶段五临时浏览器验收分别为 53、62、140、91 项断言通过（阶段四排除 1 条、阶段五排除 2 条预期匿名会话 401 console error）。阶段七的前端生产构建与后端可执行 jar 打包成功；最终 jar 在 `deploy` profile 下以 `PORT=18080` 和外部临时数据目录启动，第一轮（HTTP 本地覆盖、种子启用）通过 35 项创建/读写/权限/CSRF 检查，第二轮同一数据目录重启并启用 Secure Cookie 后通过 19 项持久化/ Cookie/健康检查，随后已停止进程并清理临时数据；这验证了 H2 与 uploads 可在进程重启后保留，且 `APP_COOKIE_SECURE` 会切换 `XSRF-TOKEN` 等 Cookie 的 Secure 属性。2026-12-20 仓库已公开推送到 <https://github.com/MIaoYujin1205/campus-market>，Actions run `50481124566` 中两个 job 均成功；Railway deployment `8690950680` 的最新状态为 success，公开站点 <https://campus-market-production-755241d2.up.railway.app/> 的 19 项 HTTP 验收全部通过（含 HTTPS 301、health UP、静态资源/SPA、7 分类、空库、匿名 401、Secure 的 XSRF/Session Cookie、管理员登录和退出）。阶段八首页文案已在本地更新并生成 [阶段八首页截图](docs/screenshots/stage8-home.png)；阶段八交付材料完成后，重新执行 27 个后端测试、14 个前端单元测试与生产构建均通过，并完成 README/docs 的本地链接与锚点检查。<br>
 **需要自行验证或会变化的信息**：依赖的新版本与兼容性、Flyway 对较新 H2 的兼容性（本机是 2.5.252，出现 WARN）、MySQL profile（未实测）、Railway/Render 的免费额度、休眠、计费计划/账单与数据库有效期、线上重启后卷持久化（本次未测）、国内访问与 ICP 备案、支付/预付卡/资金存管等法规要求；阶段五的信用分、评价与举报审核只是演示规则，不构成真实征信、风控或合规结论。本地没有 Docker，`docker-compose.yml` 和本地容器权限未验证；Railway 的远端 Dockerfile 构建成功不能外推到其他平台。线上 `Content-Security-Policy` 与 `Referrer-Policy` 仍未设置，页面目前是公开合成数据空库。所有真实上线与合规判断均须以官方最新文档、平台控制台和主管部门/律师意见为准。

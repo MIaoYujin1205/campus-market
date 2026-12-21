@@ -35,7 +35,7 @@ const features = [
   {
     glyph: '验',
     title: '可验证的工程交付',
-    text: 'Session + CSRF、角色与管理边界、34 项后端测试与 14 项前端单测；GitHub Actions 双任务通过，Railway 已上线并完成 19 项线上检查。',
+    text: 'Session + CSRF、角色与管理边界、42 项后端测试与 14 项前端单测；GitHub Actions 双任务通过，Railway 已上线并完成 19 项线上检查。',
   },
 ]
 
@@ -173,7 +173,7 @@ const stages = [
       </div>
       <div class="tag-row">
         <el-tag type="success" effect="plain">线上验收 19 / 19</el-tag>
-        <el-tag type="info" effect="plain">后端 34 + 前端 14 项测试</el-tag>
+        <el-tag type="info" effect="plain">后端 42 + 前端 14 项测试</el-tag>
       </div>
     </div>
 

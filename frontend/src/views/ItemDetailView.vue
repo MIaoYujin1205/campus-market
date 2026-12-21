@@ -266,7 +266,7 @@ watch(
           订单管理
         </el-button>
         <el-button
-          v-if="auth.isLoggedIn && !isOwner"
+          v-if="auth.isLoggedIn && !isOwner && item?.status === 'ON_SALE'"
           type="warning"
           plain
           size="small"

@@ -182,7 +182,8 @@ V3 还插入平台的两个账户：`PLATFORM/0/ISSUE` 与 `PLATFORM/0/ESCROW`�
 - 管理员 APPROVE：调用 `ledger.post("RECHARGE_REQUEST:<id>", RECHARGE, ...)`，ISSUE 减少、用户 AVAILABLE 增加；写入申请审核人/时间与 `admin_audit_logs`（`actionType=RECHARGE_REVIEW`、目标类型 `RECHARGE_REQUEST`），然后更新申请状态为 APPROVED。
 - 管理员 REJECT：不记账，保存原因、审核人和时间，写审计日志（detail 为 `REJECT: 原因`）。
 - 重复审核（申请已不是 PENDING）返回 409；管理员不能审核自己的申请；驳回原因必填。
-- 可选项 `clientRequestId` 对同一用户同类申请幂等；每个用户每类 PENDING 上限 5 条。
+- 每用户每类最多 5 条待审申请。模拟充值在 `READ_COMMITTED` 事务中先锁定申请人，再查重、统计待审数量并插入新申请。已有 4 条时，两个会话同时提交不同请求，只有一个能占用最后的名额，另一个返回 429。
+- 可选的 `clientRequestId` 按用户和申请类型区分。重试相同请求号和金额时返回原申请，即使待审已满也不会新增记录。相同请求号换金额返回 409。
 
 **模拟提现**
 

@@ -114,7 +114,9 @@
 
 ### 4.2 举报与审核
 
-- 登录用户可举报商品或用户；目标必须存在且商品未被删除。不能举报自己，也不能举报自己发布的商品。
+- 新举报仅接受公开在售商品（`ON_SALE` 且卖家为 `ACTIVE`）或状态为 `ACTIVE` 的用户。目标不存在或不可见时统一返回 404，不返回标题和昵称，也不占用举报名额。不能举报自己或自己的商品。
+- 提交商品举报时先锁定商品，再按用户 ID 升序锁定举报人和目标归属人。用户举报也按相同顺序锁定双方。在 `READ_COMMITTED` 事务内校验可见性、统计每日次数、查重并写入，响应复用已核验的对象。双方相互举报时按相同顺序加锁。
+- 商品下架不影响管理员处理已有举报。前端会隐藏非在售商品的举报入口，提交时目标已不可见则停止显示表单。
 - 说明去除首尾空白后 5–500 字；原因必须是枚举值。
 - 同一举报人对同一 `targetType + targetId` 已有 **PENDING** 记录时返回 409；每个用户每天（本地日历日）最多提交 5 条举报，超过返回 429。
 - 管理员通过 `/api/v1/admin/reports` 查看可选状态、对象类型过滤的列表并审核；管理员不能处理自己提交的举报，也不能处理 `targetOwner` 是自己的举报。
@@ -159,7 +161,7 @@
 | POST | `/orders/{orderId}/review` | 订单参与方 + CSRF | 评价对方；rating 1–5，content ≤300；COMPLETED 且每单每人一次；同步信用分与通知 |
 | GET | `/users/{userId}/reviews` | 公开 | 某用户的公开评价分页，默认 `page=1&size=10`；返回平均分/总数；用户非 ACTIVE 时 404 |
 | GET | `/users/me/credit` | 已登录 | 本人信用分与流水，默认 `page=1&size=20` |
-| POST | `/reports` | 已登录 + CSRF | 提交举报；201；targetType ITEM / USER；description 5–500；同对象 PENDING 409；每日 5 条上限 429 |
+| POST | `/reports` | 已登录 + CSRF | 提交举报返回 201。targetType 为 ITEM 或 USER，description 长度为 5–500。目标不可见返回 404，达到每日 5 条上限返回 429，已有同对象待处理举报返回 409 |
 | GET | `/admin/reports` | ADMIN | 举报分页；`status`、`targetType` 可选，`page=1&size=20` |
 | POST | `/admin/reports/{id}/review` | ADMIN + CSRF | `{decision: UPHELD / DISMISSED, note}`；note 必填；不能处理与自己相关的举报；写信用/审计/通知 |
 | GET | `/notifications` | 已登录 | 本人通知分页；`unreadOnly=false` 可选，`page=1&size=20` |

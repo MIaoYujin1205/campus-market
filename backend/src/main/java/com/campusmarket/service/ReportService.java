@@ -1,12 +1,12 @@
 package com.campusmarket.service;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -21,10 +21,10 @@ import com.campusmarket.domain.ItemStatus;
 import com.campusmarket.domain.NotificationType;
 import com.campusmarket.domain.Report;
 import com.campusmarket.domain.ReportDecision;
-import com.campusmarket.domain.ReportReason;
 import com.campusmarket.domain.ReportStatus;
 import com.campusmarket.domain.ReportTargetType;
 import com.campusmarket.domain.User;
+import com.campusmarket.domain.UserStatus;
 import com.campusmarket.dto.ReportDtos.CreateReportRequest;
 import com.campusmarket.dto.ReportDtos.ReportReviewRequest;
 import com.campusmarket.dto.ReportDtos.ReportView;
@@ -64,7 +64,7 @@ public class ReportService {
         this.adminAuditLogMapper = adminAuditLogMapper;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ReportView create(Long reporterId, CreateReportRequest request) {
         if (request == null) {
             throw new BizException(HttpStatus.BAD_REQUEST, "请填写举报信息");
@@ -86,29 +86,34 @@ public class ReportService {
             throw new BizException(HttpStatus.BAD_REQUEST, "举报说明需为 5 到 500 个字符");
         }
 
-        Long targetOwnerId;
+        Long targetOwnerId = request.targetId();
+        Item item = null;
         if (request.targetType() == ReportTargetType.ITEM) {
-            Item item = itemMapper.selectById(request.targetId());
-            if (item == null || item.getStatus() == ItemStatus.DELETED) {
+            item = itemMapper.selectByIdForUpdate(request.targetId());
+            if (item == null || item.getStatus() != ItemStatus.ON_SALE) {
                 throw new BizException(HttpStatus.NOT_FOUND, "举报对象不存在");
-            }
-            if (Objects.equals(item.getSellerId(), reporterId)) {
-                throw new BizException(HttpStatus.BAD_REQUEST, "不能举报自己发布的商品");
             }
             targetOwnerId = item.getSellerId();
-        } else {
-            User target = userMapper.selectById(request.targetId());
-            if (target == null) {
-                throw new BizException(HttpStatus.NOT_FOUND, "举报对象不存在");
-            }
-            if (Objects.equals(target.getId(), reporterId)) {
-                throw new BizException(HttpStatus.BAD_REQUEST, "不能举报自己");
-            }
-            targetOwnerId = target.getId();
+        }
+        if (Objects.equals(targetOwnerId, reporterId)) {
+            throw new BizException(HttpStatus.BAD_REQUEST, item == null ? "不能举报自己" : "不能举报自己发布的商品");
+        }
+
+        // 举报人行锁保护跨目标的每日限额和待处理查重。双方按主键排序，避免相互举报时反向加锁。
+        boolean reporterFirst = reporterId < targetOwnerId;
+        User first = userMapper.selectByIdForUpdate(Math.min(reporterId, targetOwnerId));
+        User second = userMapper.selectByIdForUpdate(Math.max(reporterId, targetOwnerId));
+        User reporter = reporterFirst ? first : second;
+        User owner = reporterFirst ? second : first;
+        if (reporter == null || reporter.getStatus() != UserStatus.ACTIVE) {
+            throw new BizException(HttpStatus.FORBIDDEN, "账号当前不可用");
+        }
+        if (owner == null || owner.getStatus() != UserStatus.ACTIVE) {
+            throw new BizException(HttpStatus.NOT_FOUND, "举报对象不存在");
         }
 
         LocalDateTime now = LocalDateTime.now();
-        LocalDateTime startOfToday = LocalDate.now().atStartOfDay();
+        LocalDateTime startOfToday = now.toLocalDate().atStartOfDay();
         Long todayCount = reportMapper.selectCount(Wrappers.<Report>lambdaQuery()
                 .eq(Report::getReporterId, reporterId)
                 .ge(Report::getCreatedAt, startOfToday));
@@ -135,7 +140,7 @@ public class ReportService {
         report.setCreatedAt(now);
         report.setUpdatedAt(now);
         reportMapper.insert(report);
-        return toView(report);
+        return toView(report, reporter, owner, null, item);
     }
 
     public PageResult<ReportView> listAdmin(ReportStatus status, ReportTargetType targetType, long page, long size) {
@@ -213,13 +218,15 @@ public class ReportService {
         User reporter = userMapper.selectById(report.getReporterId());
         User owner = userMapper.selectById(report.getTargetOwnerId());
         User handler = report.getHandledBy() == null ? null : userMapper.selectById(report.getHandledBy());
-        String targetTitle = null;
-        if (report.getTargetType() == ReportTargetType.ITEM) {
-            Item item = itemMapper.selectById(report.getTargetId());
-            targetTitle = item == null ? null : item.getTitle();
-        } else if (owner != null) {
-            targetTitle = owner.getNickname();
-        }
+        Item item = report.getTargetType() == ReportTargetType.ITEM ? itemMapper.selectById(report.getTargetId()) : null;
+        return toView(report, reporter, owner, handler, item);
+    }
+
+    private ReportView toView(Report report, User reporter, User owner, User handler, Item item) {
+        String targetTitle = switch (report.getTargetType()) {
+            case ITEM -> item == null ? null : item.getTitle();
+            case USER -> owner == null ? null : owner.getNickname();
+        };
         return new ReportView(report.getId(), report.getReporterId(), reporter == null ? null : reporter.getNickname(),
                 report.getTargetType(), report.getTargetId(), report.getTargetOwnerId(),
                 owner == null ? null : owner.getNickname(), targetTitle, report.getReason(),

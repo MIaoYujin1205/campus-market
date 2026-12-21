@@ -275,6 +275,41 @@ class StageThreeIntegrationTest {
     }
 
     @Test
+    void concurrentRechargesCompeteForOneRemainingSlot() throws Exception {
+        SessionInfo user = registerUser("充值限额测试");
+        SessionInfo other = login(user.email(), PASSWORD);
+        String path = "/api/v1/points/recharges";
+        for (int i = 0; i < 4; i++) {
+            mockMvc.perform(postJson(path, amountJson(10L, "initial-" + i), fetchCsrf()).session(user.session()))
+                    .andExpect(status().isCreated());
+        }
+        ConcurrentRequests.submit(mockMvc,
+                postJson(path, amountJson(10L, "left"), fetchCsrf()).session(user.session()),
+                postJson(path, amountJson(10L, "right"), fetchCsrf()).session(other.session()), 429);
+        mockMvc.perform(get(path).session(user.session()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(5));
+        mockMvc.perform(postJson(path, amountJson(10L, "initial-0"), fetchCsrf()).session(other.session()))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get("/api/v1/points/me").session(user.session()))
+                .andExpect(jsonPath("$.data.pendingRecharge").value(50))
+                .andExpect(jsonPath("$.data.available").value(0));
+    }
+
+    @Test
+    void concurrentRechargeRetriesReturnTheSameApplication() throws Exception {
+        SessionInfo user = registerUser("并发重试");
+        SessionInfo other = login(user.email(), PASSWORD);
+        String path = "/api/v1/points/recharges";
+        String body = amountJson(25L, "same-request");
+        var results = ConcurrentRequests.submit(mockMvc,
+                postJson(path, body, fetchCsrf()).session(user.session()),
+                postJson(path, body, fetchCsrf()).session(other.session()), 201);
+        assertEquals(dataId(results.get(0)), dataId(results.get(1)));
+        mockMvc.perform(get(path).session(user.session()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1));
+    }
+
+    @Test
     void rechargeReviewIdempotencyPermissionsAndSelfReviewAreEnforced() throws Exception {
         SessionInfo user = registerUser("充值审核用户");
         String clientRequestId = "idem-recharge-" + randomToken();

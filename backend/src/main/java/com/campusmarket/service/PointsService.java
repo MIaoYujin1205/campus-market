@@ -37,7 +37,6 @@ import com.campusmarket.mapper.PointsAccountMapper;
 import com.campusmarket.mapper.PointsLedgerEntryMapper;
 import com.campusmarket.mapper.PointsTransactionMapper;
 import com.campusmarket.mapper.RechargeRequestMapper;
-import com.campusmarket.mapper.UserMapper;
 import com.campusmarket.mapper.WithdrawRequestMapper;
 
 /**
@@ -57,7 +56,7 @@ public class PointsService {
     private final PointsLedgerEntryMapper entryMapper;
     private final RechargeRequestMapper rechargeRequestMapper;
     private final WithdrawRequestMapper withdrawRequestMapper;
-    private final UserMapper userMapper;
+    private final UserService userService;
     private final AppProperties appProperties;
 
     public PointsService(
@@ -68,7 +67,7 @@ public class PointsService {
             PointsLedgerEntryMapper entryMapper,
             RechargeRequestMapper rechargeRequestMapper,
             WithdrawRequestMapper withdrawRequestMapper,
-            UserMapper userMapper,
+            UserService userService,
             AppProperties appProperties
     ) {
         this.accountMapper = accountMapper;
@@ -78,7 +77,7 @@ public class PointsService {
         this.entryMapper = entryMapper;
         this.rechargeRequestMapper = rechargeRequestMapper;
         this.withdrawRequestMapper = withdrawRequestMapper;
-        this.userMapper = userMapper;
+        this.userService = userService;
         this.appProperties = appProperties;
     }
 
@@ -172,12 +171,14 @@ public class PointsService {
         return new PageResult<>(rows, current, pageSize, result.getTotal());
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public PointsRequestView createRecharge(Long userId, AmountRequest request) {
         requireDemoMode();
         long amount = normalizedAmount(request);
         String clientRequestId = normalizedClientRequestId(request.clientRequestId());
 
+        // 同一用户的查重、计数和插入串行执行。重试优先返回原申请，不占用新名额。
+        userService.requireActiveForUpdate(userId);
         RechargeRequest existing = findRechargeByClientId(userId, clientRequestId);
         if (existing != null) {
             ensureSameAmount(existing.getAmount(), amount);
@@ -244,19 +245,19 @@ public class PointsService {
     }
 
     public PointsRequestView toRechargeView(RechargeRequest request) {
-        User user = request == null ? null : userMapper.selectById(request.getUserId());
+        User user = userService.requireById(request.getUserId());
         return new PointsRequestView(
                 request.getId(), request.getUserId(),
-                user == null ? null : user.getNickname(), user == null ? null : user.getEmail(),
+                user.getNickname(), user.getEmail(),
                 request.getAmount(), request.getStatus(), request.getRejectReason(),
                 request.getReviewedBy(), request.getReviewedAt(), request.getCreatedAt());
     }
 
     public PointsRequestView toWithdrawView(WithdrawRequest request) {
-        User user = request == null ? null : userMapper.selectById(request.getUserId());
+        User user = userService.requireById(request.getUserId());
         return new PointsRequestView(
                 request.getId(), request.getUserId(),
-                user == null ? null : user.getNickname(), user == null ? null : user.getEmail(),
+                user.getNickname(), user.getEmail(),
                 request.getAmount(), request.getStatus(), request.getRejectReason(),
                 request.getReviewedBy(), request.getReviewedAt(), request.getCreatedAt());
     }
