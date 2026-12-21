@@ -17,6 +17,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
@@ -44,8 +47,16 @@ import com.campusmarket.domain.PointsAccount;
 import com.campusmarket.domain.PointsBucket;
 import com.campusmarket.domain.PointsLedgerEntry;
 import com.campusmarket.domain.PointsOwnerType;
+import com.campusmarket.domain.PointsRequestStatus;
 import com.campusmarket.domain.PointsTransactionType;
+import com.campusmarket.domain.ReviewDecision;
 import com.campusmarket.domain.User;
+import com.campusmarket.domain.WithdrawRequest;
+import com.campusmarket.dto.OrderDtos.CreateOrderRequest;
+import com.campusmarket.dto.OrderDtos.RefundRequest;
+import com.campusmarket.dto.OrderDtos.RefundReviewRequest;
+import com.campusmarket.dto.PointsDtos.AmountRequest;
+import com.campusmarket.dto.PointsDtos.ReviewRequest;
 import com.campusmarket.mapper.AdminAuditLogMapper;
 import com.campusmarket.mapper.CategoryMapper;
 import com.campusmarket.mapper.ItemMapper;
@@ -54,9 +65,12 @@ import com.campusmarket.mapper.OrderStatusLogMapper;
 import com.campusmarket.mapper.PointsAccountMapper;
 import com.campusmarket.mapper.PointsLedgerEntryMapper;
 import com.campusmarket.mapper.UserMapper;
+import com.campusmarket.mapper.WithdrawRequestMapper;
+import com.campusmarket.service.AdminPointsService;
 import com.campusmarket.service.ItemService;
 import com.campusmarket.service.OrderService;
 import com.campusmarket.service.PointsLedgerService;
+import com.campusmarket.service.PointsService;
 import com.jayway.jsonpath.JsonPath;
 
 import jakarta.servlet.http.Cookie;
@@ -106,6 +120,147 @@ class StageFourIntegrationTest {
 
     @Autowired
     private OrderService orderService;
+
+    @Autowired
+    private PointsService points;
+
+    @Autowired
+    private AdminPointsService adminPoints;
+
+    @Autowired
+    private WithdrawRequestMapper withdrawals;
+
+    @Test
+    void rechargingAfterSpendingSalesCannotRestoreWithdrawalQuota() throws Exception {
+        SessionInfo buyer = registerUser("消费后充值");
+        SessionInfo seller = registerUser("销售结算");
+        grantDemoSettlement(buyer.userId(), 200);
+        long id = createPaidOrder(buyer, createOnSaleItem(seller.userId(), 200, "二手课本"));
+        orderService.deliver(seller.userId(), id);
+        orderService.confirm(buyer.userId(), id);
+        assertEquals(200, points.summary(seller.userId()).withdrawable());
+        recharge(buyer, 100);
+
+        mockMvc.perform(get("/api/v1/points/me").session(buyer.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.available").value(100))
+                .andExpect(jsonPath("$.data.settledIncome").value(200))
+                .andExpect(jsonPath("$.data.withdrawable").value(0));
+        mockMvc.perform(postJson("/api/v1/points/withdrawals", "{\"amount\":1}", fetchCsrf())
+                        .session(buyer.session()))
+                .andExpect(status().isBadRequest());
+        assertEquals(0, points.summary(buyer.userId()).frozen());
+        assertEquals(0, points.listWithdrawals(buyer.userId(), 1, 10).total());
+        assertLedgerBalanced();
+    }
+
+    @Test
+    void mixedPaymentsRestoreOnlyTheirOwnSalesPortionOnRefund() throws Exception {
+        SessionInfo buyer = registerUser("混合支付");
+        SessionInfo seller = registerUser("退款卖家");
+        long userId = buyer.userId();
+        grantDemoSettlement(userId, 200);
+        recharge(buyer, 100);
+        long mixed = createPaidOrder(buyer, createOnSaleItem(seller.userId(), 150, "混合支付商品"));
+        assertEquals(150, points.summary(userId).withdrawable());
+        recharge(buyer, 80);
+        long prepaid = createPaidOrder(buyer, createOnSaleItem(seller.userId(), 40, "充值积分商品"));
+        assertEquals(150, points.summary(userId).withdrawable());
+        var hold = points.createWithdrawal(userId, new AmountRequest(30L, randomToken()));
+        refund(buyer, seller, prepaid);
+        assertEquals(120, points.summary(userId).withdrawable());
+        refund(buyer, seller, mixed);
+        assertEquals(170, points.summary(userId).withdrawable());
+        adminPoints.reviewWithdrawal(adminLogin().userId(), hold.id(), new ReviewRequest(ReviewDecision.REJECT, "驳回解冻"));
+        var summary = points.summary(userId);
+        assertEquals(380, summary.available());
+        assertEquals(200, summary.withdrawable());
+        assertEquals(200, summary.settledIncome());
+        var payout = points.createWithdrawal(userId, new AmountRequest(200L, randomToken()));
+        adminPoints.reviewWithdrawal(adminLogin().userId(), payout.id(), new ReviewRequest(ReviewDecision.APPROVE, null));
+        assertEquals(180, points.summary(userId).available());
+        assertEquals(0, points.summary(userId).withdrawable());
+        assertLedgerBalanced();
+    }
+
+    @Test
+    void concurrentPaymentAndWithdrawalCannotUseTheSameSalesTwice() throws Exception {
+        SessionInfo buyer = registerUser("并发积分");
+        SessionInfo seller = registerUser("并发卖家");
+        grantDemoSettlement(buyer.userId(), 100);
+        long item = createOnSaleItem(seller.userId(), 100, "并发商品");
+        long order = orderService.create(buyer.userId(), new CreateOrderRequest(item)).id();
+        var barrier = new CyclicBarrier(2);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var payment = pool.submit(() -> {
+                barrier.await(5, TimeUnit.SECONDS);
+                try {
+                    orderService.pay(buyer.userId(), order);
+                    return true;
+                } catch (BizException e) {
+                    assertEquals(HttpStatus.CONFLICT, e.getStatus());
+                    return false;
+                }
+            });
+            var withdrawal = pool.submit(() -> {
+                barrier.await(5, TimeUnit.SECONDS);
+                try {
+                    points.createWithdrawal(buyer.userId(), new AmountRequest(100L, randomToken()));
+                    return true;
+                } catch (BizException e) {
+                    assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
+                    return false;
+                }
+            });
+            boolean paid = payment.get(10, TimeUnit.SECONDS);
+            assertEquals(!paid, withdrawal.get(10, TimeUnit.SECONDS));
+            assertEquals(paid ? OrderStatus.PAID : OrderStatus.CREATED, orderMapper.selectById(order).getStatus());
+            assertEquals(paid ? 0 : 100, points.summary(buyer.userId()).frozen());
+        }
+        recharge(buyer, 100);
+        assertEquals(0, points.summary(buyer.userId()).withdrawable());
+        assertLedgerBalanced();
+    }
+
+    @Test
+    void legacyFreezeWithInsufficientSalesCanOnlyBeRejected() throws Exception {
+        SessionInfo buyer = registerUser("旧版冻结");
+        SessionInfo seller = registerUser("旧版卖家");
+        long admin = adminLogin().userId();
+        long uid = buyer.userId();
+        grantDemoSettlement(uid, 100);
+        createPaidOrder(buyer, createOnSaleItem(seller.userId(), 100, "旧版订单"));
+        recharge(buyer, 60);
+        // 旧版本可能在销售所得全部花完后，仍允许冻结后来充值的积分。
+        var legacy = new WithdrawRequest();
+        legacy.setUserId(uid);
+        legacy.setAmount(60L);
+        legacy.setStatus(PointsRequestStatus.PENDING);
+        legacy.setCreatedAt(LocalDateTime.now());
+        withdrawals.insert(legacy);
+        pointsLedgerService.post("WITHDRAW_REQUEST:" + legacy.getId() + ":FREEZE",
+                PointsTransactionType.WITHDRAW_FREEZE, 60, "WITHDRAW_REQUEST", legacy.getId(), "旧版冻结",
+                List.of(new PointsLedgerService.Posting(PointsOwnerType.USER, uid, PointsBucket.AVAILABLE, -60),
+                        new PointsLedgerService.Posting(PointsOwnerType.USER, uid, PointsBucket.FROZEN, 60)));
+        BizException denied = assertThrows(BizException.class, () -> adminPoints.reviewWithdrawal(
+                admin, legacy.getId(), new ReviewRequest(ReviewDecision.APPROVE, null)));
+        assertEquals(HttpStatus.CONFLICT, denied.getStatus());
+        assertEquals(60, points.summary(uid).frozen());
+        adminPoints.reviewWithdrawal(admin, legacy.getId(), new ReviewRequest(ReviewDecision.REJECT, "旧版额度不符"));
+        assertEquals(60, points.summary(uid).available());
+        assertEquals(0, points.summary(uid).withdrawable());
+        assertLedgerBalanced();
+    }
+
+    private void recharge(SessionInfo buyer, long amount) throws Exception {
+        var request = points.createRecharge(buyer.userId(), new AmountRequest(amount, randomToken()));
+        adminPoints.reviewRecharge(adminLogin().userId(), request.id(), new ReviewRequest(ReviewDecision.APPROVE, null));
+    }
+
+    private void refund(SessionInfo buyer, SessionInfo seller, long orderId) {
+        orderService.requestRefund(buyer.userId(), orderId, new RefundRequest("测试原路退回"));
+        orderService.reviewRefundBySeller(seller.userId(), orderId, new RefundReviewRequest(ReviewDecision.APPROVE, null));
+    }
 
     @Test
     void orderLifecycleMovesPointsThroughEscrowAndUpdatesItemState() throws Exception {
@@ -421,6 +576,7 @@ class StageFourIntegrationTest {
         assertEquals(ItemStatus.SOLD, itemMapper.selectById(item2).getStatus());
         assertEquals(350L, balanceOf(buyer.userId(), PointsBucket.AVAILABLE));
         assertEquals(150L, balanceOf(seller.userId(), PointsBucket.AVAILABLE));
+        assertEquals(150L, points.summary(seller.userId()).withdrawable());
         OrderStatusLog autoLog = lastLog(deliveredOrderId);
         assertEquals("AUTO_CONFIRM", autoLog.getAction());
         assertNull(autoLog.getOperatorId());

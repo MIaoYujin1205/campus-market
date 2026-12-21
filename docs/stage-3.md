@@ -186,10 +186,13 @@ V3 还插入平台的两个账户：`PLATFORM/0/ISSUE` 与 `PLATFORM/0/ESCROW`�
 
 **模拟提现**
 
-- 可提现额度（`withdrawable`）＝ `max(0, settledIncome - 已占用提现)`，其中 `settledIncome` 是类型为 `ORDER_SETTLE` 或 `DEMO_SALE_SETTLE`、记入当前用户 AVAILABLE 的正向分录合计；`已占用提现` 是当前用户所有 PENDING/APPROVED 提现申请金额之和，再与 `available` 取较小值。
+- **接入订单后的现行规则**：累计销售所得 `settledIncome` 只统计 `ORDER_SETTLE` 和 `DEMO_SALE_SETTLE` 的入账。可提现额度 `withdrawable` 只计算当前可用余额里尚未消费、冻结或提取的销售所得。历史销售所得花完后，再充值不会恢复额度。
+- `WithdrawalQuota` 按同一用户 AVAILABLE 分录的主键升序回放。支付优先消耗充值积分，支付用掉的销售所得为 `max(0, 支付前剩余销售所得 - 支付后可用余额)`。按订单 ID 记录这部分金额，退款时只恢复该订单实际用掉的销售所得，退款顺序不影响结果。
 - 创建申请在 `READ_COMMITTED` 事务中锁定用户 AVAILABLE 账户，重新校验额度与可用余额，插入 PENDING 申请后立即调用 `WITHDRAW_FREEZE`：AVAILABLE 减、FROZEN 加；之后 `available` 和 `withdrawable` 都减少。
 - 管理员 APPROVE：`WITHDRAW_SETTLE`，FROZEN 减、ISSUE 加；管理员 REJECT：`WITHDRAW_UNFREEZE`，FROZEN 减、AVAILABLE 加，原因必填并写审计日志。
-- 充值积分从未计入 `settledIncome`，所以充值后也不能提现；用户之间没有转账接口；`ORDER_SETTLE` 仅预留在枚举和额度规则中，阶段四订单托管完成后才接入。
+- 审核通过前会按申请 ID 复核冻结时的来源。旧版若误冻充值积分，审核通过会返回 409，管理员可驳回。解冻时全额返还可用积分，仅恢复原先占用的销售所得。历史上已经通过的申请仍计入累计提现上限，不改写原分录。
+- 举例：先结算 200，再充值 100，支付 150 后可用与可提现均为 150。再充值 80 后可用 230、可提现 150。原订单退款后可用 380、可提现 200，累计销售所得始终为 200。
+- 这套规则直接读取现有账本，无需迁移。查摘要、提交提现和审核通过时各读取一次该用户的可用账户历史，时间与内存开销随分录数线性增长。演示规模下优先保留可追溯性，较大规模可改为在同一事务内维护来源余额和订单扣减明细。
 
 ## 5. 后端设计
 

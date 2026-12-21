@@ -219,9 +219,8 @@ onMounted(loadAll)
 
     <div class="note-box points-demo-note">
       <strong>演示用途：</strong>
-      所有充值、提现和审核都是模拟流程，不产生真实扣款或打款。充值积分不可提现；
-      只有演示预置或已完成订单的模拟销售所得可申请提现；用户之间不能直接转账。
-      阶段三暂未接入订单支付，当前“可提现额度”来自明确标注的演示销售所得。
+      所有充提和审核均为模拟流程，不产生真实扣款或打款。用户之间不能直接转账。
+      订单支付先用充值积分，不足时再用销售所得。退款时按原来源退回，只有原先用掉的销售所得会恢复提现额度。
     </div>
 
     <div v-if="loadError" class="note-box points-error-note" role="alert">
@@ -235,7 +234,7 @@ onMounted(loadAll)
       <article class="card points-summary-card points-summary-available">
         <span class="points-summary-label">可用积分</span>
         <strong>{{ formatPoints(summary.available) }}</strong>
-        <small>后续阶段可用于模拟购买；当前阶段暂不接入订单支付。</small>
+        <small>可用于订单支付，包含充值积分和剩余销售所得。</small>
       </article>
       <article class="card points-summary-card points-summary-frozen">
         <span class="points-summary-label">冻结积分</span>
@@ -245,12 +244,12 @@ onMounted(loadAll)
       <article class="card points-summary-card points-summary-withdrawable">
         <span class="points-summary-label">可提现额度</span>
         <strong>{{ formatPoints(summary.withdrawable) }}</strong>
-        <small>仅来自演示预置或已完成订单的模拟销售所得；充值积分不计入。</small>
+        <small>仅限尚未消费、冻结或提取的模拟销售所得。充值不会增加额度。</small>
       </article>
       <article class="card points-summary-card points-summary-settled">
         <span class="points-summary-label">累计模拟销售所得</span>
         <strong>{{ formatPoints(summary.settledIncome) }}</strong>
-        <small>演示结算与后续订单结算的正向入账总额，是提现额度的来源上限。</small>
+        <small>演示预置和已完成订单的销售收入总和，消费或提现后仍保留累计值。</small>
       </article>
     </div>
 
@@ -350,7 +349,7 @@ onMounted(loadAll)
           >
             50
           </el-button>
-          <span v-if="!canWithdraw" class="points-no-quota">当前没有可提现额度，只能先体验模拟充值。</span>
+          <span v-if="summary.withdrawable === 0" class="points-no-quota">暂无可提现的销售所得，充值积分只能用于购买。</span>
         </div>
         <div class="points-form-actions">
           <el-button

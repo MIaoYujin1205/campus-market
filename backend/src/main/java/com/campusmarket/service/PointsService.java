@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -83,7 +82,7 @@ public class PointsService {
         this.appProperties = appProperties;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
     public PointsSummaryView summary(Long userId) {
         accountService.ensureUserAccounts(userId);
         List<PointsAccount> accounts = userAccounts(userId);
@@ -96,14 +95,16 @@ public class PointsService {
                 frozen = account.getBalance();
             }
         }
-        long settledIncome = safeLong(entryMapper.selectSettledIncome(userId));
-        long reserved = sumWithdrawAmounts(userId, Set.of(PointsRequestStatus.PENDING, PointsRequestStatus.APPROVED));
-        long withdrawable = Math.min(available, Math.max(0L, settledIncome - reserved));
+        WithdrawalQuota quota = withdrawalQuota(userId);
         long pendingRecharge = sumRechargeAmounts(userId);
-        long pendingWithdraw = sumWithdrawAmounts(userId, Set.of(PointsRequestStatus.PENDING));
+        long pendingWithdraw = sumPendingWithdrawals(userId);
         return new PointsSummaryView(
-                available, frozen, available + frozen, withdrawable, settledIncome,
+                available, frozen, available + frozen, Math.min(available, quota.withdrawable()), quota.settledIncome(),
                 pendingRecharge, pendingWithdraw, appProperties.demoMode());
+    }
+
+    WithdrawalQuota withdrawalQuota(Long userId) {
+        return WithdrawalQuota.from(entryMapper.selectAvailableHistory(userId));
     }
 
     @Transactional
@@ -212,11 +213,7 @@ public class PointsService {
         }
         ensurePendingLimitWithdraw(userId);
 
-        long settledIncome = safeLong(entryMapper.selectSettledIncome(userId));
-        long reserved = sumWithdrawAmounts(userId,
-                Set.of(PointsRequestStatus.PENDING, PointsRequestStatus.APPROVED));
-        long withdrawableQuota = Math.max(0L, settledIncome - reserved);
-        if (amount > withdrawableQuota) {
+        if (amount > withdrawalQuota(userId).withdrawable()) {
             throw new BizException(HttpStatus.BAD_REQUEST, "可提现积分不足；充值积分不可提现");
         }
         if (amount > availableAccount.getBalance()) {
@@ -278,11 +275,11 @@ public class PointsService {
         return pending.stream().mapToLong(RechargeRequest::getAmount).sum();
     }
 
-    private long sumWithdrawAmounts(Long userId, Set<PointsRequestStatus> statuses) {
+    private long sumPendingWithdrawals(Long userId) {
         List<WithdrawRequest> rows = withdrawRequestMapper.selectList(
                 new LambdaQueryWrapper<WithdrawRequest>()
                         .eq(WithdrawRequest::getUserId, userId)
-                        .in(WithdrawRequest::getStatus, statuses));
+                        .eq(WithdrawRequest::getStatus, PointsRequestStatus.PENDING));
         return rows.stream().mapToLong(WithdrawRequest::getAmount).sum();
     }
 
@@ -358,9 +355,5 @@ public class PointsService {
             return defaultSize;
         }
         return Math.min(size, maxSize);
-    }
-
-    private long safeLong(Long value) {
-        return value == null ? 0L : value;
     }
 }

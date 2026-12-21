@@ -168,6 +168,10 @@ public class AdminPointsService {
         boolean approved = requireDecision(request) == ReviewDecision.APPROVE;
         String reason = approved ? null : rejectReason(request);
         if (approved) {
+            if (!pointsService.withdrawalQuota(withdrawal.getUserId())
+                    .coversFreeze(withdrawal.getId(), withdrawal.getAmount())) {
+                throw new BizException(HttpStatus.CONFLICT, "冻结时可提现销售所得不足，请驳回申请并解冻积分");
+            }
             ledgerService.post(
                     "WITHDRAW_REQUEST:" + withdrawal.getId() + ":SETTLE",
                     PointsTransactionType.WITHDRAW_SETTLE,
