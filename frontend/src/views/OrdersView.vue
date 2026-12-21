@@ -479,8 +479,7 @@ onMounted(() => loadOrders({ focus: Boolean(focusedOrderId.value) }))
       <div class="page-intro">
         <h1>我的订单</h1>
         <p>
-          这里展示您作为买家或卖家的模拟积分订单。下单后商品会先进入交易中，
-          支付后积分由平台托管，确认收货后结算给卖家；全程不涉及真实资金。
+          管理买入和卖出的商品，跟踪支付、交付和退款进度。
         </p>
       </div>
       <div class="inline-actions page-head-actions">
@@ -490,10 +489,7 @@ onMounted(() => loadOrders({ focus: Boolean(focusedOrderId.value) }))
     </div>
 
     <div class="note-box order-demo-note">
-      <strong>演示用途：</strong>
-      订单中的“支付”“退款”只变更模拟积分账户。平台托管是指模拟积分转入平台
-      ESCROW 账户；订单取消或全额退款时会退回，其他情况不会变成真实资金。
-      已完成订单的买卖双方可相互评价一次；评价会影响演示信用分，并发送站内通知。
+      支付后由平台托管模拟积分，确认收货后结算给卖家。交易完成后，双方各可评价一次。
     </div>
 
     <div class="card order-toolbar">

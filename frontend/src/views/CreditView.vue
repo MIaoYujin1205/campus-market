@@ -64,8 +64,7 @@ onMounted(loadCredit)
       <div class="page-intro">
         <h1>信用记录</h1>
         <p>
-          信用分用于记录交易评价和举报处理带来的加分、扣分。它是本演示项目的学习性规则，
-          不是真实征信、风控或金融评分，也不会影响现实中的任何信用记录。
+          交易评价与举报处理会影响站内信用分。信用分仅供体验，与现实信用记录无关。
         </p>
       </div>
       <div class="inline-actions page-head-actions">
@@ -121,7 +120,7 @@ onMounted(loadCredit)
           <div class="card-heading">
             <div>
               <h2>分数如何变化</h2>
-              <p>规则在后端统一计算，前端只展示结果与流水。</p>
+              <p>每笔变动都可以在下方的信用记录中查看。</p>
             </div>
           </div>
           <ul class="credit-rule-list">

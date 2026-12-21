@@ -119,8 +119,7 @@ onMounted(loadStats)
       <div class="page-intro">
         <h1>管理后台总览</h1>
         <p>
-          实时统计本地演示库中的账户、商品、订单、积分与审核待办。
-          所有数值来自模拟业务，不代表真实业务规模。
+          查看审核待办、交易进度和近期动态。
         </p>
       </div>
       <div class="inline-actions page-head-actions">
@@ -134,9 +133,7 @@ onMounted(loadStats)
     </div>
 
     <div class="note-box dashboard-demo-note">
-      <strong>演示用途：</strong>
-      统计由数据库实时聚合，没有接入埋点、真实支付或真实用户数据。
-      如需重置演示数据，请停止服务后删除本地 H2 数据目录，再以 local profile 重新启动。
+      待办数量随审核结果更新，所有积分数据均为模拟记录。
     </div>
 
     <div v-if="loadError" class="note-box dashboard-error-note">
@@ -145,7 +142,7 @@ onMounted(loadStats)
     </div>
 
     <div v-if="loading && !stats" class="card empty-state dashboard-loading">
-      正在汇总演示数据...
+      正在汇总数据…
     </div>
 
     <template v-else-if="stats">
@@ -221,7 +218,7 @@ onMounted(loadStats)
           <div class="card-heading">
             <div>
               <h2>评价与举报</h2>
-              <p>用于观察演示环境中的信任互动。</p>
+              <p>查看评价与举报的处理情况。</p>
             </div>
           </div>
           <div class="admin-trust-grid">

@@ -14,6 +14,7 @@ import './styles/stage2.css'
 import './styles/stage3.css'
 import './styles/stage4.css'
 import './styles/stage5.css'
+import './styles/market.css'
 
 const app = createApp({
   render: () => h(ElConfigProvider, { locale: zhCn }, () => h(App)),

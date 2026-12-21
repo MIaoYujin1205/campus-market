@@ -261,9 +261,7 @@ onMounted(loadItems)
     </div>
 
     <div class="note-box admin-note">
-      <strong>演示边界：</strong>
-      商品价格单位为模拟积分，不涉及真实资金和真实交易。审核通过或驳回都会写入
-      admin_audit_logs；已删除商品需要选择“已删除”状态筛选后查看。
+      审核结果将通知发布者，请在驳回时说明原因。已删除的商品可通过状态筛选查看。
     </div>
 
     <section class="table-card">

@@ -171,7 +171,7 @@ watch(userId, loadAll, { immediate: true })
           </dl>
 
           <p class="note-box public-profile-privacy-note">
-            公开接口只返回昵称、校园展示状态、学校、专业、年级、简介、信用分和注册时间；
+            公开主页不会展示邮箱、学号和联系方式。
             学校与专业为演示环境中的可选展示资料，不代表已经核验真实身份。
           </p>
         </section>

@@ -219,10 +219,7 @@ onMounted(loadList)
     </div>
 
     <div class="note-box admin-note">
-      <strong>演示声明：</strong>
-      所有充值、提现申请均为模拟，不产生真实扣款或真实打款。通过充值申请后才会发放模拟积分；
-      通过提现申请只是把已冻结的模拟积分记为提现完成；驳回提现会把冻结积分解冻回可用余额。
-      充值积分不计入可提现额度，用户之间不能直接转账。
+      充值审核通过后发放模拟积分。提现只限已结算的销售所得，驳回后自动解冻。所有操作均不涉及真实资金。
     </div>
 
     <div class="admin-points-type-tabs" role="tablist" aria-label="审核类型">

@@ -54,7 +54,7 @@ http.interceptors.response.use(
       if (status === 401) {
         message = '请先登录'
       } else if (status === 403) {
-        message = '请求被拒绝，可能是会话或 CSRF 令牌已失效'
+        message = '当前操作未获授权，请刷新页面后重试'
       } else if (status >= 500) {
         message = '服务器开小差了，请稍后再试'
       } else {

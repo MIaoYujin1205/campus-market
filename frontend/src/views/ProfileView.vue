@@ -368,8 +368,7 @@ onMounted(async () => {
           </div>
 
           <div class="note-box contact-note">
-            这是阶段一的最小联系方式模型：只保存你主动填写的微信 / QQ / 手机号，
-            公开主页接口 <code>GET /users/{id}</code> 不会返回这些字段。
+            联系方式不会显示在公开主页。请只填写虚构信息，支付后交易双方可在订单中查看。
           </div>
 
           <el-form
@@ -400,7 +399,7 @@ onMounted(async () => {
                 <el-input
                   v-model="contactForm.phone"
                   maxlength="20"
-                  placeholder="选填；演示项目，建议不要填写真实敏感信息"
+                  placeholder="选填，请使用虚构号码"
                 />
               </el-form-item>
             </div>
@@ -422,7 +421,7 @@ onMounted(async () => {
             <div>
               <h2>公开主页预览</h2>
               <p>
-                其他登录或未登录用户通过公开接口看到的内容。这里不会出现邮箱、学号、
+                其他同学看到的个人主页。这里不会出现邮箱、学号、
                 联系方式和账号状态。
               </p>
             </div>

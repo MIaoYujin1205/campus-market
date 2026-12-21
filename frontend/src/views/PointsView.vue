@@ -218,7 +218,7 @@ onMounted(loadAll)
     </div>
 
     <div class="note-box points-demo-note">
-      <strong>演示用途：</strong>
+      <strong>积分规则</strong>
       所有充提和审核均为模拟流程，不产生真实扣款或打款。用户之间不能直接转账。
       订单支付先用充值积分，不足时再用销售所得。退款时按原来源退回，只有原先用掉的销售所得会恢复提现额度。
     </div>
@@ -227,7 +227,7 @@ onMounted(loadAll)
       <strong>加载失败：</strong>{{ loadError }}
     </div>
     <div v-if="!demoEnabled" class="note-box points-error-note" role="alert">
-      <strong>演示模式未开启：</strong>当前后端关闭了模拟充提功能，提交申请会被拒绝。
+      <strong>演示模式未开启：</strong>模拟充值和提现暂不可用。
     </div>
 
     <div class="points-summary-grid" v-loading="loading">
@@ -266,7 +266,7 @@ onMounted(loadAll)
             <h2>模拟充值</h2>
             <p>提交申请不会立即到账；管理员在“积分审核”通过后，才发放模拟积分。</p>
           </div>
-          <el-tag effect="plain" type="warning">演示用途</el-tag>
+          <el-tag effect="plain" type="info">模拟积分</el-tag>
         </div>
         <div class="points-form-field">
           <span class="points-field-label">模拟充值金额</span>
@@ -312,7 +312,7 @@ onMounted(loadAll)
             <h2>模拟提现</h2>
             <p>只有模拟销售所得可申请；申请时先冻结，管理员审核通过后记为演示完成。</p>
           </div>
-          <el-tag effect="plain" type="warning">演示用途</el-tag>
+          <el-tag effect="plain" type="info">模拟积分</el-tag>
         </div>
         <div class="points-form-field">
           <span class="points-field-label">模拟提现金额</span>

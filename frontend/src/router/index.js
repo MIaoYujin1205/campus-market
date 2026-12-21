@@ -163,7 +163,7 @@ router.beforeEach(async (to) => {
 })
 
 router.afterEach((to) => {
-  document.title = `${to.meta.title ?? '校园集市'} · 校园集市（演示）`
+  document.title = `${to.meta.title ?? '校园集市'} · 校园集市`
 })
 
 export default router

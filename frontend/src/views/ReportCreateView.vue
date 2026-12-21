@@ -180,10 +180,7 @@ watch([targetType, targetId], loadTarget, { immediate: true })
     </div>
 
     <div class="note-box report-create-note">
-      <strong>演示用途：</strong>
-      举报和信用分规则只用于本项目的学习与展示，不构成真实投诉、法律认定或信用记录。
-      举报成立会按规则扣除对方 5 信用分并通知你，不会自动下架商品或封禁账号，
-      需由管理员人工判断。每人每天最多提交 5 条举报。
+      每天最多提交 5 条。管理员审核后将通知你处理结果。仅供模拟体验，无法受理真实投诉。
     </div>
 
     <div v-if="targetLoading" class="card empty-state report-target-loading">

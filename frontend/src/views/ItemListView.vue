@@ -1,6 +1,6 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 
 import ItemCard from '@/components/ItemCard.vue'
@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
 const router = useRouter()
+const route = useRoute()
 
 const sortOptions = [
   { value: 'latest', label: '最新发布' },
@@ -24,6 +25,7 @@ const page = ref(1)
 const pageSize = ref(12)
 const loading = ref(false)
 const listError = ref('')
+let requestId = 0
 
 const filters = reactive({
   keyword: '',
@@ -71,6 +73,7 @@ async function loadCategories() {
 }
 
 async function loadItems() {
+  const current = ++requestId
   loading.value = true
   listError.value = ''
   try {
@@ -85,6 +88,7 @@ async function loadItems() {
         size: pageSize.value,
       },
     })
+    if (current !== requestId) return
     items.value = data?.items ?? []
     total.value = Number(data?.total ?? 0)
 
@@ -94,11 +98,12 @@ async function loadItems() {
       await loadItems()
     }
   } catch (error) {
+    if (current !== requestId) return
     items.value = []
     total.value = 0
     listError.value = error.message || '商品加载失败，请稍后再试'
   } finally {
-    loading.value = false
+    if (current === requestId) loading.value = false
   }
 }
 
@@ -110,28 +115,24 @@ function handleSearch() {
     return
   }
 
-  applied.keyword = filters.keyword.trim()
-  applied.categoryId = filters.categoryId ?? null
-  applied.minPoints = minPoints
-  applied.maxPoints = maxPoints
-  applied.sort = filters.sort || 'latest'
-  page.value = 1
-  loadItems()
+  const query = {
+    keyword: filters.keyword.trim() || undefined,
+    categoryId: filters.categoryId || undefined,
+    minPoints: minPoints || undefined,
+    maxPoints: maxPoints || undefined,
+    sort: filters.sort === 'latest' ? undefined : filters.sort,
+  }
+  if (router.resolve({ query }).fullPath === route.fullPath) {
+    page.value = 1
+    loadItems()
+  } else {
+    router.push({ query })
+  }
 }
 
 function resetFilters() {
-  filters.keyword = ''
-  filters.categoryId = null
-  filters.minPoints = null
-  filters.maxPoints = null
-  filters.sort = 'latest'
-  applied.keyword = ''
-  applied.categoryId = null
-  applied.minPoints = null
-  applied.maxPoints = null
-  applied.sort = 'latest'
-  page.value = 1
-  loadItems()
+  Object.assign(filters, { keyword: '', categoryId: null, minPoints: null, maxPoints: null, sort: 'latest' })
+  handleSearch()
 }
 
 function handlePageChange(newPage) {
@@ -145,10 +146,23 @@ function handleSizeChange(newSize) {
   loadItems()
 }
 
-onMounted(() => {
-  loadCategories()
+onMounted(loadCategories)
+
+// 首页分类与搜索使用可分享的地址，前进、后退时同步筛选条件。
+watch(() => route.query, query => {
+  const id = Number(query.categoryId)
+  const value = {
+    keyword: typeof query.keyword === 'string' ? query.keyword.trim().slice(0, 80) : '',
+    categoryId: Number.isSafeInteger(id) && id > 0 ? id : null,
+    minPoints: normalizePoints(query.minPoints),
+    maxPoints: normalizePoints(query.maxPoints),
+    sort: sortOptions.some(option => option.value === query.sort) ? query.sort : 'latest',
+  }
+  Object.assign(filters, value)
+  Object.assign(applied, value)
+  page.value = 1
   loadItems()
-})
+}, { immediate: true })
 </script>
 
 <template>
@@ -157,8 +171,7 @@ onMounted(() => {
       <div class="page-intro">
         <h1>商品广场</h1>
         <p>
-          浏览同学发布的闲置物品。价格单位为模拟积分，不涉及真实资金；
-          商品需要经过管理员审核后才会公开展示。
+          按分类、关键词和积分范围寻找好物。商品均以模拟积分标价。
         </p>
       </div>
       <div class="inline-actions page-head-actions">
@@ -168,16 +181,6 @@ onMounted(() => {
           @click="router.push('/my-items')"
         >
           我的商品
-        </el-button>
-        <el-button
-          v-if="auth.isLoggedIn"
-          type="primary"
-          @click="router.push('/items/new')"
-        >
-          发布商品
-        </el-button>
-        <el-button v-else @click="router.push('/login')">
-          登录后发布商品
         </el-button>
       </div>
     </div>
@@ -301,9 +304,9 @@ onMounted(() => {
           type="primary"
           @click="router.push('/items/new')"
         >
-          发布第一件商品
+          发布闲置
         </el-button>
-        <el-button v-else @click="router.push('/login')">
+        <el-button v-else @click="router.push('/items/new')">
           登录后发布商品
         </el-button>
         <el-button v-if="hasFilters" @click="resetFilters">清空筛选</el-button>

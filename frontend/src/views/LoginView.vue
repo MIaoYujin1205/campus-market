@@ -31,19 +31,19 @@ const demoAccounts = [
     label: '管理员',
     email: 'admin@demo.edu.cn',
     password: 'Admin@123456',
-    hint: '搜索用户、封禁 / 解封、查看审计记录',
+    hint: '审核商品、处理退款与举报',
   },
   {
     label: '已认证同学',
     email: 'alice@demo.edu.cn',
     password: 'Alice@123456',
-    hint: '个人资料、联系方式、公开主页预览',
+    hint: '浏览好物、下单与查看积分',
   },
   {
     label: '未认证同学',
     email: 'bob@demo.edu.cn',
     password: 'Bob@123456',
-    hint: '体验学号 + 邮箱验证码的模拟校园认证',
+    hint: '发布商品或体验模拟校园认证',
   },
 ]
 
@@ -60,7 +60,7 @@ function fillDemo(account) {
 }
 
 function defaultTarget() {
-  return auth.isAdmin ? '/admin/users' : '/profile'
+  return auth.isAdmin ? '/admin' : '/'
 }
 
 function resolveRedirect() {
@@ -102,18 +102,7 @@ async function handleSubmit() {
   <section class="auth-page">
     <div class="auth-card">
       <h1 class="auth-title">欢迎回来</h1>
-      <p class="auth-subtitle">
-        登录后可以编辑个人资料、设置联系方式、完成模拟校园认证；
-        管理员账号还可以进入用户管理后台。
-      </p>
-
-      <el-alert
-        class="login-alert"
-        type="info"
-        :closable="false"
-        show-icon
-        title="演示环境：不接入真实支付，不处理真实资金；所有积分均为模拟积分。"
-      />
+      <p class="auth-subtitle">登录校园集市，继续浏览和管理你的闲置。</p>
 
       <el-form
         ref="formRef"
@@ -162,12 +151,8 @@ async function handleSubmit() {
     </div>
 
     <aside class="auth-side">
-      <h2>演示账号</h2>
-      <p>
-        本地 local profile 启动时会自动创建以下账号。点击“填入”可以一键填充，
-        然后直接点击登录。
-      </p>
-
+      <h2>选一个身份体验</h2>
+      <p>点击填入账号，再按登录即可体验。所有积分都为模拟积分。</p>
       <div
         v-for="account in demoAccounts"
         :key="account.email"
@@ -175,7 +160,6 @@ async function handleSubmit() {
       >
         <div>
           <strong>{{ account.label }}</strong>
-          <code>{{ account.email }} / {{ account.password }}</code>
           <p class="demo-hint">{{ account.hint }}</p>
         </div>
         <el-button
@@ -187,10 +171,7 @@ async function handleSubmit() {
         </el-button>
       </div>
 
-      <p class="side-tip">
-        如果账号不可用，请确认后端使用 local profile 启动，并且
-        <code>app.seed-demo-data=true</code>。
-      </p>
+      <p class="side-tip">体验账号由访客共享，请勿填写真实个人信息。</p>
     </aside>
   </section>
 </template>

@@ -85,18 +85,7 @@ async function handleSubmit() {
   <section class="auth-page">
     <div class="auth-card">
       <h1 class="auth-title">创建账号</h1>
-      <p class="auth-subtitle">
-        注册只创建账号，不会自动登录。下一步在登录页使用你的邮箱和密码登录，
-        然后就可以编辑个人资料、设置联系方式、完成模拟校园认证。
-      </p>
-
-      <el-alert
-        class="login-alert"
-        type="info"
-        :closable="false"
-        show-icon
-        title="本演示不采集手机号和学号；学号在校园认证页面单独提交，并且只保存哈希与掩码。"
-      />
+      <p class="auth-subtitle">请使用虚构的邮箱与昵称，并设置独立的体验密码。</p>
 
       <el-form
         ref="formRef"
@@ -166,24 +155,14 @@ async function handleSubmit() {
     </div>
 
     <aside class="auth-side">
-      <h2>关于这个演示项目</h2>
-      <p>
-        这是一个面向求职作品集的校园二手交易平台。阶段一先把账号体系、
-        权限边界和隐私保护做扎实，后续阶段再接入商品、积分与订单。
-      </p>
-
+      <h2>在校园里交换好物</h2>
+      <p>注册后使用邮箱和密码登录，就可以发布闲置或浏览同学的商品。</p>
       <ul class="side-list">
-        <li>密码使用 BCrypt 哈希后保存，不存明文。</li>
-        <li>登录态放在 HttpOnly Session Cookie 中，前端拿不到会话标识。</li>
-        <li>所有写请求都需要 CSRF 令牌。</li>
-        <li>学号只保存 HMAC-SHA256 哈希和脱敏掩码，不保存原始学号。</li>
-        <li>演示模式不发送真实邮件，验证码直接显示在页面上。</li>
+        <li>选择一个好记的昵称，它会出现在商品和公开主页上。</li>
+        <li>发布商品时，请说明成色、瑕疵和方便交付的区域。</li>
+        <li>校园认证为模拟流程，无需使用真实学号或证件。</li>
       </ul>
-
-      <p class="side-tip">
-        注册完成后请返回登录页；校园认证是登录后的独立步骤，避免把学号
-        和密码放在同一个注册表单里收集。
-      </p>
+      <p class="side-tip">公开体验环境，仅使用模拟积分，不涉及真实支付。</p>
     </aside>
   </section>
 </template>

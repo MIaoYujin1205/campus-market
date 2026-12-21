@@ -183,9 +183,7 @@ onMounted(loadNotifications)
     </div>
 
     <div class="note-box notice-demo-note">
-      <strong>演示用途：</strong>
-      这里的所有提醒都来自本地模拟业务；未读数只属于当前登录账号，
-      “全部已读”只会影响你自己的通知记录。
+      “全部已读”仅更新当前账号的消息。
       <span class="notice-unread-summary">当前未读：{{ notificationStore.unreadCount }} 条</span>
     </div>
 

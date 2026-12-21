@@ -456,56 +456,6 @@
   max-width: calc(100vw - 32px);
 }
 
-/* ---------- 新增导航项的响应式适配 ---------- */
-
-@media (max-width: 1180px) {
-  .site-header {
-    gap: 10px;
-    padding-right: 18px;
-    padding-left: 18px;
-  }
-
-  .main-nav a {
-    padding: 7px 7px;
-    font-size: 13px;
-  }
-
-  .account-area {
-    gap: 6px;
-    margin-left: 6px;
-    padding-left: 12px;
-  }
-
-  .hello-user {
-    max-width: 84px;
-  }
-}
-
-@media (max-width: 1040px) {
-  .site-header {
-    gap: 7px;
-    padding-right: 12px;
-    padding-left: 12px;
-  }
-
-  .brand-text small {
-    display: none;
-  }
-
-  .main-nav a {
-    padding: 6px 5px;
-    font-size: 12px;
-  }
-
-  .hello-user {
-    max-width: 60px;
-  }
-
-  .account-area .el-tag {
-    display: none;
-  }
-}
-
 @media (max-width: 900px) {
   .points-summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

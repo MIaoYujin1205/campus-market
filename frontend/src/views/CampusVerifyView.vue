@@ -150,7 +150,7 @@ async function verifyCode() {
         <div class="card-heading">
           <div>
             <h2>你已经完成校园认证</h2>
-            <p>下方是当前账号的认证信息；原始学号不会保存在数据库中。</p>
+            <p>下方是当前账号的认证信息；完整学号不会保存。</p>
           </div>
           <el-tag :type="campusStatusType(auth.user.campusStatus)" effect="plain">
             {{ campusStatusLabel(auth.user.campusStatus) }}
@@ -175,7 +175,7 @@ async function verifyCode() {
             <strong>模拟学号 + 邮箱验证码</strong>
           </div>
           <div class="note-box">
-            学号只保存 HMAC-SHA256 哈希和脱敏掩码；公开主页不会展示学号、邮箱或联系方式。
+            请使用虚构学号。公开主页不会展示学号、邮箱或联系方式。
             完成认证后，个人主页的校园认证标签会变为“已认证”。
           </div>
         </div>
@@ -289,24 +289,21 @@ async function verifyCode() {
 
       <div class="stack">
         <div class="note-box">
-          <strong>演示声明：</strong>
-          当前验证码直接返回给页面，是为了在不接入真实邮件服务的情况下完整演示流程。
-          真实上线必须接入学校授权的核验方式或真实邮箱验证码，并且绝不能把验证码
-          返回给客户端。
+          模拟验证码会直接显示在本页，无需查看邮箱。
         </div>
 
         <section class="card">
           <div class="card-heading">
             <div>
-              <h2>阶段一验证的规则</h2>
-              <p>这些规则都有后端测试覆盖，而不是只靠前端限制。</p>
+              <h2>认证须知</h2>
+              <p>校园认证仅供体验，请勿提交真实身份信息。</p>
             </div>
           </div>
 
           <div class="verify-steps">
             <div class="verify-step">
               <span class="verify-step-number">✓</span>
-              <span>验证码 10 分钟有效，最多 5 次尝试；失败次数会持久化。</span>
+              <span>验证码 10 分钟有效，最多可以尝试 5 次。</span>
             </div>
             <div class="verify-step">
               <span class="verify-step-number">✓</span>
@@ -314,11 +311,11 @@ async function verifyCode() {
             </div>
             <div class="verify-step">
               <span class="verify-step-number">✓</span>
-              <span>学号规范化后计算 HMAC-SHA256，唯一约束防止一个学号被多个账号认证。</span>
+              <span>同一学号只能用于一个账号。</span>
             </div>
             <div class="verify-step">
               <span class="verify-step-number">✓</span>
-              <span>原始学号不存入 users 表，只保存哈希和保留首尾的掩码。</span>
+              <span>不会保存完整学号，认证后只展示脱敏信息。</span>
             </div>
             <div class="verify-step">
               <span class="verify-step-number">✓</span>

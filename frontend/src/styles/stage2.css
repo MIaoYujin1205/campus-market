@@ -980,17 +980,8 @@
 }
 
 @media (max-width: 520px) {
-  .item-filter-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .filter-field-wide {
-    grid-column: auto;
-  }
-
-  .item-filter-actions {
-    grid-column: auto;
-  }
+  .item-filter-card { padding: 16px; }
+  .item-result-bar > span + span { display: none; }
 
   .item-filter-actions .el-button {
     flex: 1;

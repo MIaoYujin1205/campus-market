@@ -198,9 +198,7 @@ onMounted(loadReports)
     </div>
 
     <div class="note-box admin-reports-note">
-      <strong>演示边界：</strong>
-      举报仅是学习用模拟流程：不会通知被举报人，不会自动下架商品或封禁账号，也不涉及真实投诉或法律程序。
-      “举报成立”只扣 5 演示信用分；每位用户每天最多提交 5 条举报。
+      举报成立会扣除 5 点站内信用分。如需下架或封禁，请单独处理。此处仅受理模拟举报。
     </div>
 
     <section class="card table-card admin-reports-card">

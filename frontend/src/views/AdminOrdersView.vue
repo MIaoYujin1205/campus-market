@@ -257,9 +257,7 @@ onMounted(loadOrders)
     </div>
 
     <div class="note-box admin-note">
-      <strong>演示边界：</strong>
-      订单中的积分与资金全部为模拟。通过退款后，托管的模拟积分退回买家且商品恢复在售；
-      驳回必须填写原因并恢复申请退款前的订单状态。在这里不会发起真实退款、打款或资金结算。
+      通过后，托管的模拟积分退回买家，商品恢复在售。驳回时请填写原因，订单将恢复到申请退款前的状态。
     </div>
 
     <div class="card table-card admin-orders-card">
