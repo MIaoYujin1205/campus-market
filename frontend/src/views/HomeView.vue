@@ -35,7 +35,7 @@ const features = [
   {
     glyph: '验',
     title: '可验证的工程交付',
-    text: 'Session + CSRF、角色与管理边界、CSP 与来源保护。GitHub Actions 覆盖 H2、MySQL 8.4、前端单测和浏览器交易流程。',
+    text: 'Session + CSRF、角色与管理边界、CSP 与来源保护。持续集成覆盖 H2、MySQL 8.4、首页资源体积、浏览器交易流程与备份恢复演练。',
   },
 ]
 
@@ -100,7 +100,7 @@ const stages = [
   {
     index: '07',
     title: '免费部署与线上验证',
-    detail: 'Dockerfile、单卷持久化、Railway 默认域名；健康检查、HTTPS 与登录链路通过 19 项线上验证。',
+    detail: 'Dockerfile、单卷持久化、Railway 默认域名。线上检查覆盖健康状态、HTTPS、安全响应头与登录链路。',
     done: true,
   },
   {
@@ -172,8 +172,8 @@ const stages = [
         </p>
       </div>
       <div class="tag-row">
-        <el-tag type="success" effect="plain">线上验收 19 / 19</el-tag>
-        <el-tag type="info" effect="plain">后端 43 + 前端单测 14 + 浏览器 2</el-tag>
+        <el-tag type="success" effect="plain">线上验收 23 / 23</el-tag>
+        <el-tag type="info" effect="plain">后端 43 + 前端单测 14 + 浏览器 3</el-tag>
       </div>
     </div>
 

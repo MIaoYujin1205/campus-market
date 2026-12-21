@@ -38,6 +38,9 @@ jobs:
           chmod +x mvnw
           ./mvnw -B test
 
+      - name: Rehearse deploy restart and cold backup recovery
+        run: ./mvnw -B -Dtest=DeployRecoveryIT test
+
       - name: Upload Surefire reports on failure
         if: failure()
         uses: actions/upload-artifact@v4

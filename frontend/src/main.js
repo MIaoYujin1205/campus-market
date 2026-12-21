@@ -1,9 +1,11 @@
 import { createPinia } from 'pinia'
-import { createApp } from 'vue'
+import { createApp, h } from 'vue'
 
-import ElementPlus from 'element-plus'
+import { ElConfigProvider } from 'element-plus'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
-import 'element-plus/dist/index.css'
+// 消息与确认框由脚本调用，不在模板组件解析范围内。
+import 'element-plus/es/components/message/style/css'
+import 'element-plus/es/components/message-box/style/css'
 
 import App from './App.vue'
 import router from './router'
@@ -13,10 +15,11 @@ import './styles/stage3.css'
 import './styles/stage4.css'
 import './styles/stage5.css'
 
-const app = createApp(App)
+const app = createApp({
+  render: () => h(ElConfigProvider, { locale: zhCn }, () => h(App)),
+})
 const pinia = createPinia()
 
 app.use(pinia)
 app.use(router)
-app.use(ElementPlus, { locale: zhCn })
 app.mount('#app')

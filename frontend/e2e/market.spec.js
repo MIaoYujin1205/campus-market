@@ -52,6 +52,7 @@ async function publish(seller, admin, title) {
   await seller.waitForURL(/\/items\/\d+$/)
   await admin.goto('/admin/items')
   const row = admin.getByRole('row').filter({ hasText: title })
+  await expect(admin.locator('.el-pagination__total')).toHaveText(/共\s*\d+\s*条/)
   await confirm(admin, row, '通过', '确认通过')
   await expect(admin.getByText('商品已通过审核并上架')).toBeVisible()
   return seller.url()
