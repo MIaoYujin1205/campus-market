@@ -35,7 +35,7 @@ const features = [
   {
     glyph: '验',
     title: '可验证的工程交付',
-    text: 'Session + CSRF、角色与管理边界、42 项后端测试与 14 项前端单测；GitHub Actions 双任务通过，Railway 已上线并完成 19 项线上检查。',
+    text: 'Session + CSRF、角色与管理边界、CSP 与来源保护。GitHub Actions 覆盖 H2、MySQL 8.4、前端单测和浏览器交易流程。',
   },
 ]
 
@@ -94,7 +94,7 @@ const stages = [
   {
     index: '06',
     title: '前端工程化与持续集成',
-    detail: 'Vitest 单测、路由懒加载、GitHub Actions 双任务；后端与前端测试均可本地复现。',
+    detail: 'Vitest 单测、路由懒加载、GitHub Actions 持续集成，Playwright 验证结算与退款。',
     done: true,
   },
   {
@@ -173,7 +173,7 @@ const stages = [
       </div>
       <div class="tag-row">
         <el-tag type="success" effect="plain">线上验收 19 / 19</el-tag>
-        <el-tag type="info" effect="plain">后端 42 + 前端 14 项测试</el-tag>
+        <el-tag type="info" effect="plain">后端 43 + 前端单测 14 + 浏览器 2</el-tag>
       </div>
     </div>
 
@@ -296,7 +296,7 @@ const stages = [
           <strong>当前边界：</strong>
           Railway Free 空闲时会休眠，首次访问可能需要等待唤醒。所有积分、充提、托管与退款都是模拟，
           线上演示库只使用合成数据，请勿填写真实个人信息或上传真实资料。本项目没有真实支付、
-          提现或资金牌照；MySQL、本地 Docker 构建与线上重启后的卷持久化尚未验证，
+          提现或资金牌照。线上使用 H2，本地 Docker 构建与线上重启后的卷持久化尚未验证，
           详见 README 与部署文档。
         </div>
       </section>

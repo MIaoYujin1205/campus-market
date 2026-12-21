@@ -71,3 +71,84 @@ jobs:
 
       - name: Build production bundle
         run: npm run build
+
+  mysql:
+    name: Backend · MySQL 8.4
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: campus_market_test
+          MYSQL_USER: campus_ci
+          MYSQL_PASSWORD: temporary_ci_password
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Run the full suite with test settings and the mysql profile
+        working-directory: backend
+        env:
+          DB_URL: jdbc:mysql://127.0.0.1:${{ job.services.mysql.ports[3306] }}/campus_market_test?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+          DB_USERNAME: campus_ci
+          DB_PASSWORD: temporary_ci_password
+          APP_SEED_DEMO_DATA: 'true'
+        run: |
+          chmod +x mvnw
+          ./mvnw -B -Dspring.profiles.group.test=mysql -Dexpected.database=MySQL test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: mysql-surefire-reports
+          path: backend/target/surefire-reports/
+          if-no-files-found: ignore
+
+  browser:
+    name: Transactions · Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build Vue and install Chromium
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          npx playwright install --with-deps --only-shell chromium
+      - name: Package same-origin application
+        working-directory: backend
+        run: |
+          chmod +x mvnw
+          ./mvnw -B -DskipTests package
+      - name: Run Playwright against disposable H2
+        working-directory: frontend
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: frontend/test-results/
+          if-no-files-found: ignore
+          retention-days: 3

@@ -10,10 +10,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -75,6 +77,18 @@ class StageOneIntegrationTest {
 
     @Autowired
     private CreditService credit;
+
+    @Test
+    void publicAndUnauthorizedResponsesEnforceBrowserPolicies() throws Exception {
+        for (String path : List.of("/api/v1/auth/csrf", "/api/v1/auth/me")) {
+            mockMvc.perform(get(path))
+                    .andExpect(path.endsWith("/me") ? status().isUnauthorized() : status().isOk())
+                    .andExpect(header().string("Referrer-Policy", "no-referrer"))
+                    .andExpect(header().string("Content-Security-Policy", containsString("script-src 'self';")))
+                    .andExpect(header().string("Content-Security-Policy", containsString("frame-ancestors 'none'")))
+                    .andExpect(header().string("Content-Security-Policy", containsString("base-uri 'none'")));
+        }
+    }
 
     @Test
     void csrfEndpointReturnsTokenAndCookieAndRejectsUnsafeRequestWithoutToken() throws Exception {
